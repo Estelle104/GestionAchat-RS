@@ -194,6 +194,17 @@ class Database extends Config
     {
         parent::__construct();
 
+        $this->default = array_replace($this->default, [
+            'hostname' => env('database.default.hostname', $this->default['hostname']),
+            'username' => env('database.default.username', $this->default['username']),
+            'password' => env('database.default.password', $this->default['password']),
+            'database' => env('database.default.database', $this->default['database']),
+            'DBDriver' => env('database.default.DBDriver', $this->default['DBDriver']),
+            'charset'  => env('database.default.charset', $this->default['charset']),
+            'DBCollat' => env('database.default.DBCollat', $this->default['DBCollat']),
+            'port'     => (int) env('database.default.port', $this->default['port']),
+        ]);
+
         // Ensure that we always set the database group to 'tests' if
         // we are currently running an automated test suite, so that
         // we don't overwrite live data on accident.

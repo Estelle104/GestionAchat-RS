@@ -7,7 +7,7 @@
 
     <title><?= esc($title ?? 'Gestion des achats') ?></title>
 
-    <link rel="stylesheet" href="<?= base_url('assets/css/style.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/style.css') ?>">
 </head>
 
 <body>
@@ -33,7 +33,7 @@
 
     </div>
 
-    <script src="<?= base_url('assets/js/app.js') ?>"></script>
+    <script src="<?= base_url('js/app.js') ?>"></script>
 
 </body>
 </html>

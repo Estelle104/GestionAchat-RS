@@ -1,5 +1,5 @@
-CREATE DATABASE IF NOT EXISTS gestion_achats_rs;
-\c gestion_achats_rs;
+-- CREATE DATABASE IF NOT EXISTS gestion_achats_rs;
+-- \c gestion_achats_rs;
 
 -- =====================================================
 -- 1. UTILISATEURS
@@ -333,6 +333,7 @@ CREATE TABLE budgets (
 INSERT INTO type_utilisateurs (libelle, description) VALUES
 ('Entreprise', 'Utilisateur appartenant à l''entreprise'),
 ('Fournisseur', 'Utilisateur représentant un fournisseur');
+-- ('Fournisseur', 'Utilisateur représentant un fournisseur');
 
 INSERT INTO role_utilisateurs (libelle, description) VALUES
 ('DG', 'Directeur général'),
@@ -376,3 +377,42 @@ INSERT INTO types_paiements (libelle, description) VALUES
 INSERT INTO anomalies (libelle, description) VALUES
 ('Non conforme', 'Produit non conforme aux spécifications à la récéption'),
 ('Produit manquant', 'Produit manquant à la récéption');
+
+-- =====================================================
+-- UTILISATEURS DE TEST
+-- Mot de passe commun : test1234
+-- =====================================================
+
+INSERT INTO utilisateurs (nom, email, mdp, id_type_utilisateur, id_role) VALUES
+
+-- ENTREPRISE
+('Estelle', 'estelle@gmail.com',
+'$2y$12$T9B01V/05gpCWQwvuGotSOmPOIZo7JcZSiDiAXa9qyiYhHsBBIq6.', 1, 1),
+
+('Jean Rakoto', 'dg@gestionachats.mg',
+'$2y$12$T9B01V/05gpCWQwvuGotSOmPOIZo7JcZSiDiAXa9qyiYhHsBBIq6.', 1, 1),
+
+('Marie Rasoanaivo', 'finance@gestionachats.mg',
+'$2y$12$T9B01V/05gpCWQwvuGotSOmPOIZo7JcZSiDiAXa9qyiYhHsBBIq6.', 1, 2),
+
+('Hery Andriamatoa', 'stock@gestionachats.mg',
+'$2y$12$T9B01V/05gpCWQwvuGotSOmPOIZo7JcZSiDiAXa9qyiYhHsBBIq6.', 1, 3),
+
+('Nina Rakotozafy', 'manager1@gestionachats.mg',
+'$2y$12$T9B01V/05gpCWQwvuGotSOmPOIZo7JcZSiDiAXa9qyiYhHsBBIq6.', 1, 4),
+
+('Paul Randria', 'manager2@gestionachats.mg',
+'$2y$12$T9B01V/05gpCWQwvuGotSOmPOIZo7JcZSiDiAXa9qyiYhHsBBIq6.', 1, 4),
+
+-- FOURNISSEURS
+('Entreprise Mada Fournitures', 'contact@madafournitures.mg',
+'$2y$12$T9B01V/05gpCWQwvuGotSOmPOIZo7JcZSiDiAXa9qyiYhHsBBIq6.', 2, 4),
+
+('Techno Plus Madagascar', 'contact@technoplus.mg',
+'$2y$12$T9B01V/05gpCWQwvuGotSOmPOIZo7JcZSiDiAXa9qyiYhHsBBIq6.', 2, 4),
+
+('Bureau Service Mada', 'contact@bureauservice.mg',
+'$2y$12$T9B01V/05gpCWQwvuGotSOmPOIZo7JcZSiDiAXa9qyiYhHsBBIq6.', 2, 4),
+
+('Construction Pro', 'contact@constructionpro.mg',
+'$2y$12$T9B01V/05gpCWQwvuGotSOmPOIZa7JcZSiDiAXa9qyiYhHsBBIq6.', 2, 4);

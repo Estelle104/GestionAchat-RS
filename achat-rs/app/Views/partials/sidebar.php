@@ -123,9 +123,12 @@ $menus = [
 
         </div>
 
-        <a href="<?= base_url('logout') ?>" class="logout-button" title="Déconnexion">
-            ⇥
-        </a>
+        <form action="<?= site_url('logout') ?>" method="post">
+            <?= csrf_field() ?>
+            <button type="submit" class="logout-button" title="Déconnexion" aria-label="Déconnexion">
+                ⇥
+            </button>
+        </form>
 
     </div>
 

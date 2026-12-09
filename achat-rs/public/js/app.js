@@ -5,6 +5,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const sidebarClose = document.getElementById('sidebarClose');
     const overlay = document.getElementById('sidebarOverlay');
 
+    if (!sidebar || !menuToggle || !sidebarClose || !overlay) {
+        return;
+    }
 
     // Ouvrir la sidebar
     menuToggle.addEventListener('click', function () {

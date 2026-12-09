@@ -101,6 +101,15 @@ class Session extends BaseConfig
      */
     public ?string $DBGroup = null;
 
+    public function __construct()
+    {
+        parent::__construct();
+
+        if (strtolower($this->savePath) === 'null') {
+            $this->savePath = WRITEPATH . 'session';
+        }
+    }
+
     /**
      * --------------------------------------------------------------------------
      * Lock Retry Interval (microseconds)

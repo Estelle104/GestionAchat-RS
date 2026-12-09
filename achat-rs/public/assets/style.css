@@ -446,9 +446,108 @@ button {
     line-height: 1.7;
 }
 
+/* =========================================
+   6. CONNEXION
+========================================= */
+
+.auth-page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--background);
+}
+
+.auth-card {
+    width: min(100%, 420px);
+    padding: 36px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 12px 35px rgba(32, 40, 32, 0.08);
+}
+
+.auth-brand {
+    margin-bottom: 28px;
+    text-align: center;
+}
+
+.auth-brand .brand-logo {
+    margin: 0 auto 14px;
+}
+
+.auth-brand h1 {
+    margin-bottom: 8px;
+    color: var(--primary);
+    font-size: 22px;
+}
+
+.auth-brand p,
+.auth-hint {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.auth-field {
+    margin-bottom: 18px;
+}
+
+.auth-field label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.auth-field input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font: inherit;
+}
+
+.auth-field input:focus {
+    outline: 2px solid var(--primary-light);
+    border-color: var(--primary);
+}
+
+.auth-submit {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 4px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--primary);
+    color: var(--white);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.auth-submit:hover {
+    background: var(--primary-hover);
+}
+
+.auth-alert {
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border: 1px solid #f1c8c8;
+    border-radius: 7px;
+    background: #fff0f0;
+    color: #a52c2c;
+    font-size: 13px;
+}
+
+.auth-hint {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 11px;
+}
 
 /* =========================================
-   6. OVERLAY MOBILE
+   7. OVERLAY MOBILE
 ========================================= */
 
 .sidebar-overlay {
@@ -457,7 +556,7 @@ button {
 
 
 /* =========================================
-   7. RESPONSIVE
+   8. RESPONSIVE
 ========================================= */
 
 @media (max-width: 1100px) {
