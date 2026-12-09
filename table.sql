@@ -332,7 +332,6 @@ CREATE TABLE budgets (
 
 INSERT INTO type_utilisateurs (libelle, description) VALUES
 ('Entreprise', 'Utilisateur appartenant à l''entreprise'),
-('Fournisseur', 'Utilisateur représentant un fournisseur'),
 ('Fournisseur', 'Utilisateur représentant un fournisseur');
 
 INSERT INTO role_utilisateurs (libelle, description) VALUES
@@ -343,32 +342,37 @@ INSERT INTO role_utilisateurs (libelle, description) VALUES
 
 INSERT INTO etat_global (libelle, description) VALUES
 ('Créé', 'Enregistrement créé'),
-('En attente', 'En attente de validation ou de traitement'),
+-- ('En attente', 'En attente de validation ou de traitement'),
 ('Approuvé', 'Enregistrement approuvé'),
 ('Refusé', 'Enregistrement refusé'),
 ('Annulé', 'Enregistrement annulé'),
 ('Clôturé', 'Enregistrement clôturé'),
-('Envoyé', 'Enregistrement envoyé'),
+-- ('Envoyé', 'Enregistrement envoyé'),
 ('Disponible', 'Produit disponible en stock'),
-('Quarantaine', 'Produit isolé en attente de décision'),
-('Partiellement livré', 'Livraison partielle'),
-('Livré', 'Livraison terminée'),
-('Partiellement payé', 'Facture partiellement payée'),
-('Payé', 'Facture entièrement payée');
+('Quarantaine', 'Produit isolé en attente de décision');
+-- ('Partiellement livré', 'Livraison partielle'),
+-- ('Livré', 'Livraison terminée'),
+-- ('Partiellement payé', 'Facture partiellement payée'),
+-- ('Payé', 'Facture entièrement payée');
 
 INSERT INTO type_validations (libelle, description) VALUES
 ('Finance', 'Validation par le service financier'),
-('Stock', 'Validation par le service de stock');
+('Stock', 'Validation par le service de stock'),
+('Dg', 'Validation par le service Direction Générale');
 
 INSERT INTO types_mouvements (libelle, description) VALUES
 ('Entrée', 'Entrée de stock ou d''argent'),
-('Sortie', 'Sortie de stock ou d''argent'),
-('Mise en quarantaine', 'Transfert vers le stock en quarantaine'),
-('Sortie de quarantaine', 'Sortie du stock en quarantaine'),
-('Retour fournisseur', 'Retour de produits au fournisseur');
+('Sortie', 'Sortie de stock ou d''argent');
+-- ('Mise en quarantaine', 'Transfert vers le stock en quarantaine'),
+-- ('Sortie de quarantaine', 'Sortie du stock en quarantaine'),
+-- ('Retour fournisseur', 'Retour de produits au fournisseur');
 
 INSERT INTO types_paiements (libelle, description) VALUES
 ('Espèces', 'Paiement en espèces'),
 ('Virement', 'Paiement par virement bancaire'),
 ('Chèque', 'Paiement par chèque'),
 ('Mobile Money', 'Paiement par portefeuille mobile');
+
+INSERT INTO anomalies (libelle, description) VALUES
+('Non conforme', 'Produit non conforme aux spécifications à la récéption'),
+('Produit manquant', 'Produit manquant à la récéption');
