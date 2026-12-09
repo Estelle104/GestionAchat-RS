@@ -5,26 +5,33 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title><?= $title ?? 'Mon application' ?></title>
+    <title><?= esc($title ?? 'Gestion des achats') ?></title>
 
     <link rel="stylesheet" href="<?= base_url('assets/css/style.css') ?>">
 </head>
 
 <body>
 
-    <?= $this->include('partials/header') ?>
+    <div class="app-container">
 
-    <div class="container">
-
+        <!-- Sidebar -->
         <?= $this->include('partials/sidebar') ?>
 
-        <main class="content">
-            <?= $this->renderSection('content') ?>
-        </main>
+        <!-- Overlay pour mobile -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Partie principale -->
+        <div class="main-wrapper">
+
+            <?= $this->include('partials/header') ?>
+
+            <main class="page-content">
+                <?= $this->renderSection('content') ?>
+            </main>
+
+        </div>
 
     </div>
-
-    <?= $this->include('partials/footer') ?>
 
     <script src="<?= base_url('assets/js/app.js') ?>"></script>
 

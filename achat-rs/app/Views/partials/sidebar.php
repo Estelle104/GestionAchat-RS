@@ -1,0 +1,132 @@
+<?php
+$currentPage = service('uri')->getSegment(1);
+
+$menus = [
+    [
+        'titre' => 'Tableau de bord',
+        'url' => 'dashboard',
+        'icon' => '▦'
+    ],
+    [
+        'titre' => 'Demandes d\'achat',
+        'url' => 'demandes',
+        'icon' => '▤'
+    ],
+    [
+        'titre' => 'Produits',
+        'url' => 'produits',
+        'icon' => '◈'
+    ],
+    [
+        'titre' => 'Fournisseurs',
+        'url' => 'fournisseurs',
+        'icon' => '♧'
+    ],
+    [
+        'titre' => 'Proformas',
+        'url' => 'proformas',
+        'icon' => '▧'
+    ],
+    [
+        'titre' => 'Commandes',
+        'url' => 'commandes',
+        'icon' => '▣'
+    ],
+    [
+        'titre' => 'Livraisons',
+        'url' => 'livraisons',
+        'icon' => '⇢'
+    ],
+    [
+        'titre' => 'Réceptions',
+        'url' => 'receptions',
+        'icon' => '✓'
+    ],
+    [
+        'titre' => 'Factures',
+        'url' => 'factures',
+        'icon' => '▨'
+    ],
+    [
+        'titre' => 'Stocks',
+        'url' => 'stocks',
+        'icon' => '▥'
+    ],
+    [
+        'titre' => 'Budgets',
+        'url' => 'budgets',
+        'icon' => '◉'
+    ]
+];
+?>
+
+<aside class="sidebar" id="sidebar">
+
+    <!-- Logo et nom de l'application -->
+    <div class="sidebar-brand">
+
+        <div class="brand-logo">
+            GA
+        </div>
+
+        <div class="brand-info">
+            <h2>Gestion Achats</h2>
+            <span>Administration</span>
+        </div>
+
+        <button class="sidebar-close" id="sidebarClose" aria-label="Fermer le menu">
+            &times;
+        </button>
+
+    </div>
+
+    <!-- Navigation -->
+    <div class="sidebar-navigation">
+
+        <p class="menu-label">MENU PRINCIPAL</p>
+
+        <nav class="sidebar-menu">
+
+            <?php foreach ($menus as $menu): ?>
+
+                <a
+                    href="<?= base_url($menu['url']) ?>"
+                    class="menu-item <?= $currentPage === $menu['url'] ? 'active' : '' ?>"
+                >
+
+                    <span class="menu-icon">
+                        <?= $menu['icon'] ?>
+                    </span>
+
+                    <span><?= esc($menu['titre']) ?></span>
+
+                </a>
+
+            <?php endforeach; ?>
+
+        </nav>
+
+    </div>
+
+    <!-- Profil utilisateur en bas -->
+    <div class="sidebar-profile">
+
+        <div class="profile-avatar">
+            <?= strtoupper(substr($nomUtilisateur ?? 'U', 0, 1)) ?>
+        </div>
+
+        <div class="profile-info">
+
+            <strong><?= esc($nomUtilisateur ?? 'Utilisateur') ?></strong>
+
+            <span><?= esc($roleUtilisateur ?? 'Utilisateur') ?></span>
+
+        </div>
+
+        <a href="<?= base_url('logout') ?>" class="logout-button" title="Déconnexion">
+            ⇥
+        </a>
+
+    </div>
+
+</aside>
