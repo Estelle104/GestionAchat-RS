@@ -200,6 +200,68 @@ class DemandeAchatModel extends Model
     }
 
     /**
+     * @return list<array<string, mixed>>
+     */
+    public function getDemandesEtats(string $etats): array
+    {
+        $labels = array_values(array_filter(
+            array_map('trim', explode(',', $etats)),
+            static fn (string $label): bool => $label !== '',
+        ));
+        if ($labels === []) {
+            return [];
+        }
+
+        $demandes = $this->db->table('demandes')
+            ->select('demandes.*, etat_global.libelle AS etat, utilisateurs.nom AS demandeur')
+            ->join('etat_global', 'etat_global.id = demandes.id_etat')
+            ->join('utilisateurs', 'utilisateurs.id = demandes.id_demandeur')
+            ->whereIn('etat_global.libelle', $labels)
+            ->orderBy('demandes.date_creation', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        if ($demandes === []) {
+            return [];
+        }
+
+        $ids = array_column($demandes, 'id');
+        $counts = $this->db->table('demandes_filles')
+            ->select('id_demande, COUNT(*) AS nombre_lignes')
+            ->whereIn('id_demande', $ids)
+            ->groupBy('id_demande')
+            ->get()
+            ->getResultArray();
+        $lineCounts = [];
+        foreach ($counts as $count) {
+            $lineCounts[(int) $count['id_demande']] = (int) $count['nombre_lignes'];
+        }
+
+        foreach ($demandes as &$demande) {
+            $demande['nombre_lignes'] = $lineCounts[(int) $demande['id']] ?? 0;
+        }
+        unset($demande);
+
+        return $demandes;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findDemande(int $demandeId): ?array
+    {
+        $demande = $this->db->table('demandes')
+            ->select('demandes.*, etat_global.libelle AS etat, utilisateurs.nom AS demandeur')
+            ->join('etat_global', 'etat_global.id = demandes.id_etat')
+            ->join('utilisateurs', 'utilisateurs.id = demandes.id_demandeur')
+            ->where('demandes.id', $demandeId)
+            ->get()
+            ->getRowArray();
+
+        return $demande ?: null;
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public function findOwnedDemande(int $demandeId, int $userId): ?array

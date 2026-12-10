@@ -10,11 +10,20 @@ class DemandeAchatController extends BaseController
 {
     public function index(): string|ResponseInterface
     {
+        $model = new DemandeAchatModel();
+
+        if ($this->isStockResponsible()) {
+            return $this->render('demandes/index_stock', [
+                'title' => 'Demandes à traiter',
+                'demandes' => $model->getDemandesEtats('Créé'),
+                'success' => session()->getFlashdata('success'),
+                'errors' => session()->getFlashdata('errors') ?? [],
+            ]);
+        }
+
         if (! $this->isManager()) {
             return $this->forbidden();
         }
-
-        $model = new DemandeAchatModel();
 
         return $this->render('demandes/index', [
             'title' => 'Demandes d’achat',
@@ -193,12 +202,19 @@ class DemandeAchatController extends BaseController
 
     public function show(int $id): string|ResponseInterface
     {
-        if (! $this->isManager()) {
+        $model = new DemandeAchatModel();
+        $stockResponsible = $this->isStockResponsible();
+
+        if ($stockResponsible) {
+            $demande = $model->findDemande($id);
+            if ($demande === null || strtolower((string) $demande['etat']) !== 'créé') {
+                return $this->response->setStatusCode(404)->setBody('Demande introuvable ou non disponible pour le service stock.');
+            }
+        } elseif ($this->isManager()) {
+            $demande = $model->findOwnedDemande($id, (int) session()->get('user_id'));
+        } else {
             return $this->forbidden();
         }
-
-        $model = new DemandeAchatModel();
-        $demande = $model->findOwnedDemande($id, (int) session()->get('user_id'));
 
         if ($demande === null) {
             return $this->response->setStatusCode(404)->setBody('Demande introuvable.');
@@ -208,7 +224,8 @@ class DemandeAchatController extends BaseController
             'title' => 'Détail de la demande',
             'demande' => $demande,
             'lignes' => $model->getLinesForDemande($id),
-            'peutModifier' => $model->isEditableStatus($demande['etat']),
+            'peutModifier' => ! $stockResponsible && $model->isEditableStatus($demande['etat']),
+            'estResponsableStock' => $stockResponsible,
             'success' => session()->getFlashdata('success'),
             'errors' => session()->getFlashdata('errors') ?? [],
         ]);
@@ -301,12 +318,6 @@ class DemandeAchatController extends BaseController
             'nomUtilisateur' => session()->get('user_name'),
             'roleUtilisateur' => session()->get('user_role'),
         ], $data));
-    }
-
-    private function isManager(): bool
-    {
-        return strtolower((string) session()->get('user_role')) === 'manager'
-            && strtolower((string) session()->get('user_type')) === 'entreprise';
     }
 
     private function forbidden(): ResponseInterface
