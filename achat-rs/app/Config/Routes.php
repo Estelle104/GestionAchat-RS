@@ -8,6 +8,7 @@ $routes->get('login', 'AuthController::index');
 $routes->post('login', 'AuthController::authenticate');
 $routes->post('logout', 'AuthController::logout');
 $routes->get('dashboard', 'DashboardController::index' , ['filter' => ['auth']]);
+$routes->get('stocks', 'Home::stock', ['filter' => ['auth']]);
 
 $routes->group('demandes', ['filter' => ['auth', 'roles:Manager']], static function ($routes): void {
     $routes->get('/', 'DemandeAchatController::index');
