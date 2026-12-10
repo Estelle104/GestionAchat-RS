@@ -178,8 +178,9 @@ class DemandeAchatController extends BaseController
         }
 
         if ($id !== null) {
-            $demande = (new DemandeAchatModel())->findOwnedDemande($id, (int) session()->get('user_id'));
-            if ($demande === null || $demande['etat'] !== 'Créé') {
+            $model = new DemandeAchatModel();
+            $demande = $model->findOwnedDemande($id, (int) session()->get('user_id'));
+            if ($demande === null || ! $model->isEditableStatus($demande['etat'])) {
                 return redirect()->to(site_url('demandes'))
                     ->with('errors', ['demande' => 'Cette demande n’est plus modifiable.']);
             }
@@ -207,7 +208,6 @@ class DemandeAchatController extends BaseController
             'title' => 'Détail de la demande',
             'demande' => $demande,
             'lignes' => $model->getLinesForDemande($id),
-            'historique' => $model->getHistoryForDemande($id),
             'peutModifier' => $model->isEditableStatus($demande['etat']),
             'success' => session()->getFlashdata('success'),
             'errors' => session()->getFlashdata('errors') ?? [],
@@ -227,7 +227,7 @@ class DemandeAchatController extends BaseController
         }
 
         return redirect()->to(site_url('demandes'))
-            ->with('success', 'La demande a été annulée. Son historique est conservé.');
+            ->with('success', 'La demande a été annulée.');
     }
 
     private function renderForm(array $main, array $lines, ?int $id, string $title): string

@@ -47,41 +47,10 @@
         <div class="form-actions">
             <a class="button button-secondary" href="<?= site_url('demandes/' . $demande['id'] . '/modifier') ?>">Modifier</a>
             <form action="<?= site_url('demandes/' . $demande['id'] . '/annuler') ?>" method="post"
-                onsubmit="return confirm('Annuler cette demande ? Elle sera conservée dans l’historique.');">
+                onsubmit="return confirm('Annuler cette demande ? Elle ne sera pas supprimée.');">
                 <?= csrf_field() ?>
                 <button type="submit" class="button button-danger">Annuler la demande</button>
             </form>
-        </div>
-    <?php endif; ?>
-</section>
-
-<section class="content-card history-card">
-    <div class="card-header"><h3>Historique de la demande</h3></div>
-    <?php if ($historique === []): ?>
-        <div class="card-body">Aucun historique disponible.</div>
-    <?php else: ?>
-        <div class="history-list">
-            <?php foreach ($historique as $entry): ?>
-                <details class="history-entry">
-                    <summary>
-                        <span class="status-badge"><?= esc($entry['action']) ?></span>
-                        <span><?= esc(date('d/m/Y H:i', strtotime($entry['date_action']))) ?></span>
-                        <span>par <?= esc($entry['utilisateur']) ?></span>
-                    </summary>
-                    <div class="history-snapshots">
-                        <?php if ($entry['ancienne_valeur'] !== null): ?>
-                            <div>
-                                <h4>Avant</h4>
-                                <pre><?= esc(json_encode($entry['ancienne_valeur'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) ?></pre>
-                            </div>
-                        <?php endif; ?>
-                        <div>
-                            <h4>Après</h4>
-                            <pre><?= esc(json_encode($entry['nouvelle_valeur'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) ?></pre>
-                        </div>
-                    </div>
-                </details>
-            <?php endforeach; ?>
         </div>
     <?php endif; ?>
 </section>
