@@ -7,9 +7,9 @@ $routes->get('/', 'AuthController::index');
 $routes->get('login', 'AuthController::index');
 $routes->post('login', 'AuthController::authenticate');
 $routes->post('logout', 'AuthController::logout');
-$routes->get('dashboard', 'DashboardController::index', ['filter' => 'auth']);
+$routes->get('dashboard', 'DashboardController::index' , ['filter' => ['auth']]);
 
-$routes->group('demandes', ['filter' => 'auth'], static function ($routes): void {
+$routes->group('demandes', ['filter' => ['auth', 'roles:Manager']], static function ($routes): void {
     $routes->get('/', 'DemandeAchatController::index');
     $routes->get('nouvelle', 'DemandeAchatController::create');
     $routes->post('previsualiser', 'DemandeAchatController::preview');
@@ -19,3 +19,4 @@ $routes->group('demandes', ['filter' => 'auth'], static function ($routes): void
     $routes->get('(:num)/modifier', 'DemandeAchatController::edit/$1');
     $routes->post('(:num)/annuler', 'DemandeAchatController::cancel/$1');
 });
+
