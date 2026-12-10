@@ -19,7 +19,7 @@ class DemandeAchatModel extends Model
     ];
 
     private const ETAT_INITIAL = 'Créé';
-    private const ETAT_MODIFIE = 'Modifié';
+    private const ETAT_MODIFIE = 'Créé';
     private const ETAT_ANNULE = 'Annulé';
 
     /**
