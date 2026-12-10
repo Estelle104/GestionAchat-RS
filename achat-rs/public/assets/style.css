@@ -766,6 +766,15 @@ button {
     background: #fcfdfc;
 }
 
+.reception-detail-row input[type="checkbox"] {
+    width: 16px;
+    min-height: 16px;
+    padding: 0;
+    margin: 0 6px 0 0;
+    vertical-align: middle;
+    accent-color: var(--primary);
+}
+
 .reception-form-error {
     margin: 18px 22px 0;
 }

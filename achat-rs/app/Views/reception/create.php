@@ -62,7 +62,7 @@
                 <div class="reception-details-heading">
                     <div>
                         <h4>Détail des quantités reçues</h4>
-                        <p>Ajoutez une ligne par état : conforme (disponible) ou non conforme (quarantaine).</p>
+                        <p>Ajoutez une ligne par état. Cochez « À retourner » pour créer le retour sans intégrer cette quantité au stock.</p>
                     </div>
                     <button class="button button-secondary" type="button" data-add-detail>+ Ajouter un détail</button>
                 </div>
@@ -94,6 +94,9 @@
                                         <option value="<?= esc($anomalie['id']) ?>" data-anomaly-label="<?= esc(mb_strtolower($anomalie['libelle'])) ?>" <?= $oldAnomaly === (string) $anomalie['id'] ? 'selected' : '' ?>><?= esc($anomalie['libelle']) ?></option>
                                     <?php endforeach; ?>
                                 </select>
+                            </div>
+                            <div class="form-field">
+                                <label><input type="checkbox" name="details[<?= $ligneId ?>][retour][<?= $detailIndex ?>]" value="1" <?= ! empty($oldDetailData['retour'][$detailIndex]) ? 'checked' : '' ?>> À retourner</label>
                             </div>
                             <button class="button-remove-line" type="button" data-remove-detail aria-label="Supprimer ce détail">Supprimer</button>
                         </div>
@@ -134,6 +137,7 @@
                 <?php endforeach; ?>
             </select>
         </div>
+        <div class="form-field"><label data-return-label>À retourner</label><input type="checkbox" data-detail-return value="1"></div>
         <button class="button-remove-line" type="button" data-remove-detail aria-label="Supprimer ce détail">Supprimer</button>
     </div>
 </template>
@@ -193,6 +197,8 @@
             row.querySelector('[data-detail-quantity]').name = `details[${lineId}][quantite][]`;
             row.querySelector('[data-detail-state]').name = `details[${lineId}][id_etat][]`;
             row.querySelector('[data-detail-anomaly]').name = `details[${lineId}][id_anomalie][]`;
+            const detailIndex = line.querySelectorAll('[data-detail-row]').length;
+            row.querySelector('[data-detail-return]').name = `details[${lineId}][retour][${detailIndex}]`;
             line.querySelector('[data-details]').append(row);
         }
 
