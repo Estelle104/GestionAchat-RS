@@ -55,8 +55,8 @@
                     <?php foreach ($receptionItem['lignes'] as $ligne): ?>
                         <tr>
                             <td><strong><?= esc($ligne['produit']) ?></strong></td>
-                            <td><?= esc(number_format((float) $ligne['qte_avant_reception'], 3, '.', ' ')) ?></td>
-                            <td><?= esc($ligne['quantite_recu']) ?></td>
+                            <td><?= esc(number_format((float) $ligne['qte_avant_reception'], 0, '.', ' ')) ?></td>
+                            <td><?= esc(number_format((float) $ligne['quantite_recu'], 0, '.', ' ')) ?></td>
                             <td>
                                 <?php if (empty($ligne['details'])): ?>
                                     —
@@ -64,7 +64,7 @@
                                     <ul class="reception-sheet-details">
                                         <?php foreach ($ligne['details'] as $detail): ?>
                                             <li>
-                                                <?= esc($detail['quantite']) ?> — <?= esc($detail['etat']) ?>
+                                                <?= esc(number_format((float) $detail['quantite'], 0, '.', ' ')) ?> — <?= esc($detail['etat']) ?>
                                                 <?php if (! empty($detail['anomalie'])): ?>
                                                     (<?= esc($detail['anomalie']) ?>)
                                                 <?php endif; ?>
