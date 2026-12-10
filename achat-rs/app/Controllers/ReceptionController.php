@@ -15,14 +15,17 @@ class ReceptionController extends BaseController
 
         $livraisonModel = new LivraisonModel();
         $livraisonFilleModel = new LivraisonFilleModel();
+        $receptionModel = new ReceptionModel();
         $livraisons = [];
         foreach ($livraisonModel->getLivraisonsForReception() as $livraison) {
             $remainingLines = array_filter(
                 $livraisonFilleModel->getLines((int) $livraison['id']),
                 static fn (array $line): bool => (float) $line['qte_restante'] > 0,
             );
-            if ($remainingLines !== []) {
+            $fiche = $receptionModel->getReceptionSheetByDelivery((int) $livraison['id']);
+            if ($remainingLines !== [] || $fiche !== null) {
                 $livraison['nombre_lignes_restantes'] = count($remainingLines);
+                $livraison['a_reception'] = $fiche !== null;
                 $livraisons[] = $livraison;
             }
         }
@@ -106,6 +109,22 @@ class ReceptionController extends BaseController
 
         return redirect()->to(site_url('receptions'))
             ->with('success', 'La réception n°' . $receptionId . ' a été enregistrée et clôturée. Les stocks et mouvements entrants ont été mis à jour.');
+    }
+
+    public function fiche(int $livraisonId): string|ResponseInterface
+    {
+ 
+
+        $fiche = (new ReceptionModel())->getReceptionSheetByDelivery($livraisonId);
+        if ($fiche === null) {
+            return $this->response->setStatusCode(404)->setBody('Aucune réception trouvée pour ce bon de livraison.');
+        }
+
+        return $this->render('reception/fiche', [
+            'title' => 'Fiche de réception',
+            'reception' => $fiche['reception'],
+            'lignes' => $fiche['lignes'],
+        ]);
     }
 
     private function isManager(): bool

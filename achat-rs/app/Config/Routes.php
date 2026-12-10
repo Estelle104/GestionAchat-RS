@@ -30,5 +30,6 @@ $routes->group('receptions', ['filter' => ['auth', 'roles:Stock']], static funct
     $routes->get('/', 'ReceptionController::index');
     $routes->get('nouvelle/(:num)', 'ReceptionController::create/$1');
     $routes->post('enregistrer', 'ReceptionController::store');
+    $routes->get('fiche/(:num)', 'ReceptionController::fiche/$1');
 });
 

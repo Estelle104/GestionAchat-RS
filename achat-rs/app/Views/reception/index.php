@@ -32,7 +32,7 @@
                         <th>Date de livraison</th>
                         <th>État</th>
                         <th>Lignes restantes</th>
-                        <th><span class="sr-only">Action</span></th>
+                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -43,7 +43,14 @@
                             <td><?= empty($livraison['date_livraison']) ? '—' : esc(date('d/m/Y', strtotime($livraison['date_livraison']))) ?></td>
                             <td><span class="status-badge"><?= esc($livraison['etat'] ?? 'À réceptionner') ?></span></td>
                             <td><?= esc($livraison['nombre_lignes_restantes'] ?? 0) ?></td>
-                            <td><a class="button button-primary" href="<?= site_url('receptions/nouvelle/' . $livraison['id']) ?>">Réceptionner</a></td>
+                            <td class="table-actions">
+                                <?php if (! empty($livraison['a_reception'])): ?>
+                                    <a class="button button-secondary" href="<?= site_url('receptions/fiche/' . $livraison['id']) ?>">Voir la fiche</a>
+                                <?php endif; ?>
+                                <?php if ((int) ($livraison['nombre_lignes_restantes'] ?? 0) > 0): ?>
+                                    <a class="button button-primary" href="<?= site_url('receptions/nouvelle/' . $livraison['id']) ?>">Réceptionner</a>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

@@ -35,6 +35,50 @@ class ReceptionModel extends Model
         return $state === null ? null : (int) $state['id'];
     }
 
+    /** @return array{reception: array<string, mixed>, lignes: list<array<string, mixed>>}|null */
+    public function getReceptionSheetByDelivery(int $livraisonId): ?array
+    {
+        $reception = $this->db->table('receptions')
+            ->select('receptions.id, receptions.date_reception, etat_global.libelle AS etat, livraisons.id AS id_livraison, livraisons.libelle AS livraison, livraisons.date_livraison, bons_commandes.libelle AS bon_commande')
+            ->join('livraisons', 'livraisons.id = receptions.id_livraison')
+            ->join('bons_commandes', 'bons_commandes.id = livraisons.id_bon_commande')
+            ->join('etat_global', 'etat_global.id = receptions.id_etat')
+            ->where('receptions.id_livraison', $livraisonId)
+            ->orderBy('receptions.id', 'DESC')
+            ->get()
+            ->getRowArray();
+
+        if ($reception === null) {
+            return null;
+        }
+
+        $lignes = $this->db->table('receptions_filles')
+            ->select('receptions_filles.id, receptions_filles.quantite_recu, livraisons_filles.qte AS qte_livree, produits.libelle AS produit')
+            ->join('livraisons_filles', 'livraisons_filles.id = receptions_filles.id_livraison_fille')
+            ->join('bons_commandes_filles', 'bons_commandes_filles.id = livraisons_filles.id_bon_commande_fille')
+            ->join('proformas_filles', 'proformas_filles.id = bons_commandes_filles.id_proforma_fille')
+            ->join('demandes_filles', 'demandes_filles.id = proformas_filles.id_demande_fille')
+            ->join('produits', 'produits.id = demandes_filles.id_produit')
+            ->where('receptions_filles.id_reception', (int) $reception['id'])
+            ->orderBy('receptions_filles.id')
+            ->get()
+            ->getResultArray();
+
+        foreach ($lignes as &$ligne) {
+            $ligne['details'] = $this->db->table('receptions_filles_details')
+                ->select('receptions_filles_details.quantite, etat_global.libelle AS etat, anomalies.libelle AS anomalie')
+                ->join('etat_global', 'etat_global.id = receptions_filles_details.id_etat')
+                ->join('anomalies', 'anomalies.id = receptions_filles_details.id_anomalie', 'left')
+                ->where('receptions_filles_details.id_reception_fille', (int) $ligne['id'])
+                ->orderBy('receptions_filles_details.id')
+                ->get()
+                ->getResultArray();
+        }
+        unset($ligne);
+
+        return ['reception' => $reception, 'lignes' => $lignes];
+    }
+
     /**
      * Create a closed reception, its discrepancy details, and stock entries atomically.
      *
