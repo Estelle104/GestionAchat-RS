@@ -46,6 +46,11 @@ class BonCommandeModel extends Model
             ->join('produits p', 'p.id = df.id_produit')
             ->where('bcf.id_bon_commande', $id)->get()->getResultArray();
 
+        $bon['montant_total'] = 0;
+        foreach ($bon['lignes'] as $ligne) {
+            $bon['montant_total'] += (float) $ligne['montant_fille'];
+        }
+
         return $bon;
     }
 
