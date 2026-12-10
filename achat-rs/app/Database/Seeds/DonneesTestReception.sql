@@ -8,6 +8,7 @@ INSERT INTO etat_global (libelle, description) VALUES
     ('Approuvé', 'Enregistrement approuvé'),
     ('Refusé', 'Enregistrement refusé'),
     ('Clôturé', 'Enregistrement clôturé'),
+    ('Validé', 'Retour validé'),
     ('Disponible', 'Produit disponible en stock'),
     ('Quarantaine', 'Produit isolé en attente de décision')
 ON CONFLICT (libelle) DO NOTHING;

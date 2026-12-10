@@ -6,6 +6,7 @@ use App\Models\AnomalieModel;
 use App\Models\LivraisonModel;
 use App\Models\LivraisonFilleModel;
 use App\Models\ReceptionModel;
+use App\Models\RetourModel;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class ReceptionController extends BaseController
@@ -120,11 +121,27 @@ class ReceptionController extends BaseController
             return $this->response->setStatusCode(404)->setBody('Aucune réception trouvée pour ce bon de livraison.');
         }
 
+        $retourModel = new RetourModel();
+        $retours = $retourModel->getForDelivery($livraisonId);
+        foreach ($retours as &$retour) {
+            $retour['fiche'] = $retourModel->getReturnSheet((int) $retour['id']);
+        }
+        unset($retour);
+
         return $this->render('reception/fiche', [
             'title' => 'Fiche de réception',
             'reception' => $fiche['reception'],
-            'lignes' => $fiche['lignes'],
+            'receptions' => $fiche['receptions'],
+            'retours' => $retours,
         ]);
+    }
+
+    public function validateReturn(int $retourId): ResponseInterface
+    {
+        
+        $model = new RetourModel();
+        if (! $model->validateReturn($retourId)) return redirect()->back()->with('errors', $model->getErrors());
+        return redirect()->back()->with('success', 'Le retour n°' . $retourId . ' a été validé et le stock a été mis à jour.');
     }
 
     private function isManager(): bool
