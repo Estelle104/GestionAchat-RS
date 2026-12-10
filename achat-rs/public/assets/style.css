@@ -795,6 +795,93 @@ button {
 }
 
 /* =========================================
+   6 bis. PROFORMAS
+========================================= */
+
+.proforma-section {
+    margin-bottom: 18px;
+}
+
+.proforma-suppliers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+.proforma-supplier {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fcfdfc;
+    cursor: pointer;
+}
+
+.proforma-supplier:hover {
+    border-color: var(--primary);
+}
+
+.proforma-supplier input {
+    margin-top: 3px;
+    accent-color: var(--primary);
+}
+
+.proforma-supplier span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.proforma-supplier strong {
+    font-size: 13px;
+}
+
+.proforma-supplier small {
+    color: var(--text-secondary);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.data-table input[type="number"] {
+    width: 130px;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--white);
+    color: var(--text);
+    font: inherit;
+}
+
+.data-table input[type="number"]:focus {
+    outline: 2px solid var(--primary-light);
+    border-color: var(--primary);
+}
+
+.proforma-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.proforma-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.proforma-total strong {
+    color: var(--primary);
+    font-size: 18px;
+}
+
+/* =========================================
    7. CONNEXION
 ========================================= */
 

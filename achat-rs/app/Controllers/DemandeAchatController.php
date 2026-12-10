@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\DemandeAchatModel;
 use App\Models\ProduitModel;
+use App\Models\ProformaModel;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class DemandeAchatController extends BaseController
@@ -204,11 +205,15 @@ class DemandeAchatController extends BaseController
             return $this->response->setStatusCode(404)->setBody('Demande introuvable.');
         }
 
+        $proformaCount = (new ProformaModel())->countForDemande($id);
+
         return $this->render('demandes/show', [
             'title' => 'Détail de la demande',
             'demande' => $demande,
             'lignes' => $model->getLinesForDemande($id),
             'peutModifier' => $model->isEditableStatus($demande['etat']),
+            'peutGenererProforma' => $demande['etat'] === ProformaModel::ETAT_CLOTURE && $proformaCount === 0,
+            'proformaCount' => $proformaCount,
             'success' => session()->getFlashdata('success'),
             'errors' => session()->getFlashdata('errors') ?? [],
         ]);
