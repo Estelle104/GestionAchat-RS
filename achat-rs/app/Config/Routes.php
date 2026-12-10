@@ -20,3 +20,9 @@ $routes->group('demandes', ['filter' => ['auth', 'roles:Manager']], static funct
     $routes->post('(:num)/annuler', 'DemandeAchatController::cancel/$1');
 });
 
+$routes->group('receptions', ['filter' => ['auth', 'roles:Stock']], static function ($routes): void {
+    $routes->get('/', 'ReceptionController::index');
+    $routes->get('nouvelle/(:num)', 'ReceptionController::create/$1');
+    $routes->post('enregistrer', 'ReceptionController::store');
+});
+
