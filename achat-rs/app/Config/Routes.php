@@ -17,5 +17,5 @@ $routes->group('demandes', ['filter' => 'auth'], static function ($routes): void
     $routes->post('confirmer', 'DemandeAchatController::confirm');
     $routes->get('(:num)', 'DemandeAchatController::show/$1');
     $routes->get('(:num)/modifier', 'DemandeAchatController::edit/$1');
-    $routes->post('(:num)/supprimer', 'DemandeAchatController::delete/$1');
+    $routes->post('(:num)/annuler', 'DemandeAchatController::cancel/$1');
 });
