@@ -16,7 +16,7 @@
             <p>Connectez-vous pour accéder à votre espace.</p>
         </div>
 
-        <?php if ($error = session()->getFlashdata('error')): ?>
+        <?php if ($error = ($error ?? session()->getFlashdata('error'))): ?>
             <div class="auth-alert" role="alert"><?= esc($error) ?></div>
         <?php endif; ?>
 
