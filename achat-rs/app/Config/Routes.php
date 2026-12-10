@@ -20,3 +20,9 @@ $routes->group('demandes', ['filter' => ['auth', 'roles:Manager']], static funct
     $routes->post('(:num)/annuler', 'DemandeAchatController::cancel/$1');
 });
 
+$routes->group('commandes', ['filter' => ['auth', 'roles:Finance']], static function ($routes): void {
+    $routes->get('/', 'BonCommandeController::index');
+    $routes->post('creer', 'BonCommandeController::create');
+    $routes->get('(:num)', 'BonCommandeController::show/$1');
+});
+
