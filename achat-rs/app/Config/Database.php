@@ -89,6 +89,7 @@ class Database extends Config
            'DBPrefix'   => '',
            'pConnect'   => false,
            'DBDebug'    => true,
+           'DBCollat'   => '',
            'charset'    => 'utf8',
            'swapPre'    => '',
            'failover'   => [],
