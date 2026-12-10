@@ -731,57 +731,6 @@ button {
     border: 0;
 }
 
-.history-card {
-    margin-top: 20px;
-}
-
-.history-list {
-    padding: 8px 20px;
-}
-
-.history-entry {
-    padding: 13px 0;
-    border-bottom: 1px solid var(--border);
-}
-
-.history-entry:last-child {
-    border-bottom: 0;
-}
-
-.history-entry summary {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--text-secondary);
-    cursor: pointer;
-    font-size: 12px;
-}
-
-.history-snapshots {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-    padding: 16px 0 4px;
-}
-
-.history-snapshots h4 {
-    margin-bottom: 8px;
-    font-size: 12px;
-}
-
-.history-snapshots pre {
-    max-height: 300px;
-    padding: 12px;
-    overflow: auto;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: #fbfcfb;
-    color: var(--text);
-    font-size: 11px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
 /* =========================================
    7. CONNEXION
 ========================================= */
@@ -997,15 +946,6 @@ button {
 
     .form-actions .button {
         width: 100%;
-    }
-
-    .history-entry summary {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .history-snapshots {
-        grid-template-columns: 1fr;
     }
 
 }
