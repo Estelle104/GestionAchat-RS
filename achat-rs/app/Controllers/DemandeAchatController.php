@@ -48,9 +48,9 @@ class DemandeAchatController extends BaseController
             return $this->response->setStatusCode(404)->setBody('Demande introuvable.');
         }
 
-        if ($demande['etat'] !== 'Créé') {
+        if (! $model->isEditableStatus($demande['etat'])) {
             return redirect()->to(site_url('demandes/' . $id))
-                ->with('errors', ['demande' => 'Seules les demandes à l’état « Créé » peuvent être modifiées.']);
+                ->with('errors', ['demande' => 'Seules les demandes à l’état « Créé » ou « Modifié » peuvent être modifiées.']);
         }
 
         $main = [
@@ -88,7 +88,7 @@ class DemandeAchatController extends BaseController
 
         if ($id !== null) {
             $demande = $model->findOwnedDemande($id, (int) session()->get('user_id'));
-            if ($demande === null || $demande['etat'] !== 'Créé') {
+            if ($demande === null || ! $model->isEditableStatus($demande['etat'])) {
                 $errors['demande'] = 'Cette demande n’est plus modifiable.';
             }
         }
@@ -133,7 +133,7 @@ class DemandeAchatController extends BaseController
 
         if ($id !== null) {
             $demande = $model->findOwnedDemande($id, $userId);
-            if ($demande === null || $demande['etat'] !== 'Créé') {
+            if ($demande === null || ! $model->isEditableStatus($demande['etat'])) {
                 $errors['demande'] = 'Cette demande n’est plus modifiable.';
             }
         }
@@ -207,25 +207,27 @@ class DemandeAchatController extends BaseController
             'title' => 'Détail de la demande',
             'demande' => $demande,
             'lignes' => $model->getLinesForDemande($id),
+            'historique' => $model->getHistoryForDemande($id),
+            'peutModifier' => $model->isEditableStatus($demande['etat']),
             'success' => session()->getFlashdata('success'),
             'errors' => session()->getFlashdata('errors') ?? [],
         ]);
     }
 
-    public function delete(int $id): ResponseInterface
+    public function cancel(int $id): ResponseInterface
     {
         if (! $this->isManager()) {
             return $this->forbidden();
         }
 
         $model = new DemandeAchatModel();
-        if (! $model->deleteOwnedDraft($id, (int) session()->get('user_id'))) {
+        if (! $model->cancelOwnedDemande($id, (int) session()->get('user_id'))) {
             return redirect()->to(site_url('demandes'))
                 ->with('errors', $model->getErrors());
         }
 
         return redirect()->to(site_url('demandes'))
-            ->with('success', 'La demande a été supprimée.');
+            ->with('success', 'La demande a été annulée. Son historique est conservé.');
     }
 
     private function renderForm(array $main, array $lines, ?int $id, string $title): string

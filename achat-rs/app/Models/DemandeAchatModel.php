@@ -19,6 +19,8 @@ class DemandeAchatModel extends Model
     ];
 
     private const ETAT_INITIAL = 'Créé';
+    private const ETAT_MODIFIE = 'Modifié';
+    private const ETAT_ANNULE = 'Annulé';
 
     /**
      * @var array<string, string>
@@ -228,6 +230,38 @@ class DemandeAchatModel extends Model
             ->getResultArray();
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function getHistoryForDemande(int $demandeId): array
+    {
+        $history = $this->db->table('historique_demandes')
+            ->select('historique_demandes.*, utilisateurs.nom AS utilisateur')
+            ->join('utilisateurs', 'utilisateurs.id = historique_demandes.id_utilisateur')
+            ->where('historique_demandes.id_demande', $demandeId)
+            ->orderBy('historique_demandes.date_action', 'DESC')
+            ->orderBy('historique_demandes.id', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        foreach ($history as &$entry) {
+            $entry['ancienne_valeur'] = $entry['ancienne_valeur'] === null
+                ? null
+                : json_decode((string) $entry['ancienne_valeur'], true, 512, JSON_THROW_ON_ERROR);
+            $entry['nouvelle_valeur'] = $entry['nouvelle_valeur'] === null
+                ? null
+                : json_decode((string) $entry['nouvelle_valeur'], true, 512, JSON_THROW_ON_ERROR);
+        }
+        unset($entry);
+
+        return $history;
+    }
+
+    public function isEditableStatus(string $status): bool
+    {
+        return in_array($status, [self::ETAT_INITIAL, self::ETAT_MODIFIE], true);
+    }
+
     public function insertDemandes(array $data, int $userId): int|false
     {
         $errors = $this->validateDataDemande($data);
@@ -315,6 +349,18 @@ class DemandeAchatModel extends Model
                 return false;
             }
 
+            $snapshot = $this->getDemandeSnapshot($demandeId);
+            if ($snapshot === null) {
+                $this->db->transRollback();
+                $this->errors = ['historique' => 'La demande créée n’a pas pu être préparée pour l’historisation.'];
+                return false;
+            }
+
+            if (! $this->recordHistory($demandeId, $userId, self::ETAT_INITIAL, null, $snapshot)) {
+                $this->db->transRollback();
+                return false;
+            }
+
             if (! $this->db->transCommit()) {
                 $this->db->transRollback();
                 $this->errors = ['enregistrement' => 'La transaction de création n’a pas pu être validée.'];
@@ -343,9 +389,10 @@ class DemandeAchatModel extends Model
             return false;
         }
 
-        $initialStateId = $this->getInitialStateId();
-        if ($initialStateId === null) {
-            $this->errors = ['etat' => 'L’état initial « Créé » est absent de la table etat_global.'];
+        $editableStateIds = $this->getEditableStateIds();
+        $modifiedStateId = $this->getStateId(self::ETAT_MODIFIE);
+        if ($editableStateIds === [] || $modifiedStateId === null) {
+            $this->errors = ['etat' => 'Les états « Créé » et « Modifié » doivent exister dans etat_global.'];
             return false;
         }
 
@@ -358,7 +405,7 @@ class DemandeAchatModel extends Model
             $demande = $this->db->table('demandes')
                 ->where('id', $demandeId)
                 ->where('id_demandeur', $userId)
-                ->where('id_etat', $initialStateId)
+                ->whereIn('id_etat', $editableStateIds)
                 ->get()
                 ->getRowArray();
 
@@ -368,14 +415,22 @@ class DemandeAchatModel extends Model
                 return false;
             }
 
+            $oldSnapshot = $this->getDemandeSnapshot($demandeId);
+            if ($oldSnapshot === null) {
+                $this->db->transRollback();
+                $this->errors = ['demande' => 'La demande à historiser est introuvable.'];
+                return false;
+            }
+
             $updated = $this->db->table('demandes')
                 ->where('id', $demandeId)
                 ->where('id_demandeur', $userId)
-                ->where('id_etat', $initialStateId)
+                ->whereIn('id_etat', $editableStateIds)
                 ->update([
                     'libelle' => $this->validatedMain['libelle'],
                     'description' => $this->validatedMain['description'],
                     'date_livraison' => $this->validatedMain['date_livraison'],
+                    'id_etat' => $modifiedStateId,
                 ]);
 
             if (! $updated) {
@@ -399,6 +454,12 @@ class DemandeAchatModel extends Model
                 return false;
             }
 
+            $newSnapshot = $this->getDemandeSnapshot($demandeId);
+            if ($newSnapshot === null || ! $this->recordHistory($demandeId, $userId, self::ETAT_MODIFIE, $oldSnapshot, $newSnapshot)) {
+                $this->db->transRollback();
+                return false;
+            }
+
             if (! $this->db->transCommit()) {
                 $this->db->transRollback();
                 $this->errors = ['enregistrement' => 'La transaction de modification n’a pas pu être validée.'];
@@ -412,36 +473,155 @@ class DemandeAchatModel extends Model
         }
     }
 
-    public function deleteOwnedDraft(int $demandeId, int $userId): bool
+    public function cancelOwnedDemande(int $demandeId, int $userId): bool
     {
-        $initialStateId = $this->getInitialStateId();
-        if ($initialStateId === null) {
-            $this->errors = ['etat' => 'L’état initial « Créé » est absent de la table etat_global.'];
+        $editableStateIds = $this->getEditableStateIds();
+        $cancelledStateId = $this->getStateId(self::ETAT_ANNULE);
+        if ($editableStateIds === [] || $cancelledStateId === null) {
+            $this->errors = ['etat' => 'Les états « Créé », « Modifié » et « Annulé » doivent exister dans etat_global.'];
             return false;
         }
 
-        $deleted = $this->db->table('demandes')
-            ->where('id', $demandeId)
-            ->where('id_demandeur', $userId)
-            ->where('id_etat', $initialStateId)
-            ->delete();
-
-        if (! $deleted || $this->db->affectedRows() === 0) {
-            $this->errors = ['demande' => 'Cette demande n’est plus supprimable.'];
+        if (! $this->db->transBegin()) {
+            $this->errors = ['enregistrement' => 'La transaction d’annulation n’a pas pu démarrer.'];
             return false;
         }
 
-        return true;
+        try {
+            $demande = $this->db->table('demandes')
+                ->where('id', $demandeId)
+                ->where('id_demandeur', $userId)
+                ->whereIn('id_etat', $editableStateIds)
+                ->get()
+                ->getRowArray();
+
+            if ($demande === null) {
+                $this->db->transRollback();
+                $this->errors = ['demande' => 'Cette demande ne peut plus être annulée.'];
+                return false;
+            }
+
+            $oldSnapshot = $this->getDemandeSnapshot($demandeId);
+            if ($oldSnapshot === null) {
+                $this->db->transRollback();
+                $this->errors = ['demande' => 'La demande à historiser est introuvable.'];
+                return false;
+            }
+
+            $updated = $this->db->table('demandes')
+                ->where('id', $demandeId)
+                ->where('id_demandeur', $userId)
+                ->whereIn('id_etat', $editableStateIds)
+                ->update(['id_etat' => $cancelledStateId]);
+
+            if (! $updated || $this->db->affectedRows() === 0) {
+                $this->db->transRollback();
+                $this->errors = ['demande' => 'La demande n’a pas pu être annulée.'];
+                return false;
+            }
+
+            $newSnapshot = $this->getDemandeSnapshot($demandeId);
+            if ($newSnapshot === null || ! $this->recordHistory($demandeId, $userId, self::ETAT_ANNULE, $oldSnapshot, $newSnapshot)) {
+                $this->db->transRollback();
+                return false;
+            }
+
+            if (! $this->db->transStatus() || ! $this->db->transCommit()) {
+                $this->db->transRollback();
+                $this->errors = ['enregistrement' => 'La transaction d’annulation n’a pas pu être validée.'];
+                return false;
+            }
+
+            return true;
+        } catch (\Throwable $exception) {
+            $this->db->transRollback();
+            throw $exception;
+        }
     }
 
     private function getInitialStateId(): ?int
     {
+        return $this->getStateId(self::ETAT_INITIAL);
+    }
+
+    private function getStateId(string $label): ?int
+    {
         $state = $this->db->table('etat_global')
             ->select('id')
-            ->where('libelle', self::ETAT_INITIAL)
+            ->where('libelle', $label)
             ->get()
             ->getRowArray();
 
         return $state === null ? null : (int) $state['id'];
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function getEditableStateIds(): array
+    {
+        $states = $this->db->table('etat_global')
+            ->select('id')
+            ->whereIn('libelle', [self::ETAT_INITIAL, self::ETAT_MODIFIE])
+            ->get()
+            ->getResultArray();
+
+        $ids = array_map(static fn (array $state): int => (int) $state['id'], $states);
+
+        if ($this->getStateId(self::ETAT_INITIAL) === null || $this->getStateId(self::ETAT_MODIFIE) === null) {
+            return [];
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function getDemandeSnapshot(int $demandeId): ?array
+    {
+        $demande = $this->db->table('demandes')
+            ->select('demandes.id, demandes.id_demandeur, demandes.libelle, demandes.description, demandes.date_creation, demandes.date_livraison, demandes.id_etat, etat_global.libelle AS etat')
+            ->join('etat_global', 'etat_global.id = demandes.id_etat')
+            ->where('demandes.id', $demandeId)
+            ->get()
+            ->getRowArray();
+
+        if ($demande === null) {
+            return null;
+        }
+
+        $demande['lignes'] = $this->getLinesForDemande($demandeId);
+
+        return $demande;
+    }
+
+    /**
+     * @param array<string, mixed>|null $oldSnapshot
+     * @param array<string, mixed> $newSnapshot
+     */
+    private function recordHistory(
+        int $demandeId,
+        int $userId,
+        string $action,
+        ?array $oldSnapshot,
+        array $newSnapshot,
+    ): bool {
+        $inserted = $this->db->table('historique_demandes')->insert([
+            'id_demande' => $demandeId,
+            'id_utilisateur' => $userId,
+            'action' => $action,
+            'ancienne_valeur' => $oldSnapshot === null
+                ? null
+                : json_encode($oldSnapshot, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            'nouvelle_valeur' => json_encode($newSnapshot, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+        ]);
+
+        if (! $inserted) {
+            $this->errors = ['historique' => 'La demande n’a pas pu être historisée.'];
+            return false;
+        }
+
+        return true;
     }
 }
