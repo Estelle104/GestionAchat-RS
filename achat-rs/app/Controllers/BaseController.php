@@ -47,6 +47,11 @@ abstract class BaseController extends Controller
         return $this->isCurrentUserEntreprise() && $this->hasRole('finance');
     }
 
+    protected function isCurrentUserDgResponsible(): bool
+    {
+        return $this->isCurrentUserEntreprise() && $this->hasRole('dg');
+    }
+
     /**
      * Be sure to declare properties for any property fetch you initialized.
      * The creation of dynamic property is deprecated in PHP 8.2.
