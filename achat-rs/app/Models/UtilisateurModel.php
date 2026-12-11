@@ -28,6 +28,7 @@ class UtilisateurModel extends Model
                 'utilisateurs.nom',
                 'utilisateurs.email',
                 'utilisateurs.mdp',
+                'utilisateurs.id_role AS role_id',
                 'type_utilisateurs.libelle AS type_utilisateur',
                 'role_utilisateurs.libelle AS role',
             ])

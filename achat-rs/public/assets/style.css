@@ -804,6 +804,78 @@ button {
     font-size: 13px;
 }
 
+.reception-summary {
+    margin-bottom: 18px;
+}
+
+.reception-line {
+    padding: 22px;
+    border-bottom: 1px solid var(--border);
+}
+
+.reception-line-heading,
+.reception-details-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.reception-line-heading h3,
+.reception-details-heading h4 {
+    margin-bottom: 5px;
+}
+
+.reception-line-heading p,
+.reception-details-heading p {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.reception-quantity {
+    max-width: 260px;
+    margin: 18px 0 8px;
+}
+
+.reception-shortage {
+    margin: 8px 0 20px;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.reception-details-heading {
+    margin: 20px 0 12px;
+}
+
+.reception-details {
+    display: grid;
+    gap: 10px;
+}
+
+.reception-detail-row {
+    display: grid;
+    grid-template-columns: minmax(100px, .7fr) minmax(160px, 1fr) minmax(180px, 1fr) auto;
+    align-items: end;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fcfdfc;
+}
+
+.reception-detail-row input[type="checkbox"] {
+    width: 16px;
+    min-height: 16px;
+    padding: 0;
+    margin: 0 6px 0 0;
+    vertical-align: middle;
+    accent-color: var(--primary);
+}
+
+.reception-form-error {
+    margin: 18px 22px 0;
+}
+
 .form-actions {
     display: flex;
     align-items: center;
@@ -1043,6 +1115,20 @@ button {
 
     .form-actions .button {
         width: 100%;
+    }
+
+    .reception-line-heading,
+    .reception-details-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .reception-detail-row {
+        grid-template-columns: 1fr;
+    }
+
+    .reception-quantity {
+        max-width: none;
     }
 
 }

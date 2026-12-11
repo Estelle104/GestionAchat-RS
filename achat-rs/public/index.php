@@ -3,6 +3,19 @@
 use CodeIgniter\Boot;
 use Config\Paths;
 
+// Canonicalize requests that still include the front-controller filename.
+$requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+$requestPath = parse_url($requestUri, PHP_URL_PATH);
+if (is_string($requestPath) && preg_match('#^/index\.php(?:/|$)#i', $requestPath) === 1) {
+    $cleanPath = preg_replace('#^/index\.php#i', '', $requestPath) ?: '/';
+    $query = parse_url($requestUri, PHP_URL_QUERY);
+    $location = ($cleanPath === '' ? '/' : $cleanPath)
+        . (is_string($query) && $query !== '' ? '?' . $query : '');
+
+    header('Location: ' . $location, true, 301);
+    exit;
+}
+
 /*
  *---------------------------------------------------------------
  * CHECK PHP VERSION

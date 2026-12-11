@@ -45,6 +45,7 @@ class AuthController extends BaseController
             'user_email' => $user['email'],
             'user_type' => $user['type_utilisateur'],
             'user_role' => $user['role'],
+            'role_id' => (int) $user['role_id'],
         ]);
 
         return redirect()->to(site_url('dashboard'));
