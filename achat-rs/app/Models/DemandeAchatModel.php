@@ -23,6 +23,7 @@ class DemandeAchatModel extends Model
     private const ETAT_MODIFIE = 'Créé';
     private const ETAT_APPROUVE = 'Approuvé';
     private const ETAT_REFUSE = 'Refusé';
+    private const ETAT_CLOTURE = 'Clôturé';
     private const ETAT_ANNULE = 'Annulé';
 
     /**
@@ -306,9 +307,19 @@ class DemandeAchatModel extends Model
         $createdStateId = $this->getStateId(self::ETAT_INITIAL);
         $validationStateId = $this->getStateId($etatValidation);
         $validationTypeId = $this->getValidationTypeId($typeValidation);
+        $closedStateId = $etatValidation === self::ETAT_APPROUVE
+            ? $this->getStateId(self::ETAT_CLOTURE)
+            : null;
 
-        if ($createdStateId === null || $validationStateId === null) {
-            $this->errors = ['etat' => 'Les états « Créé », « Approuvé » et « Refusé » doivent exister dans etat_global.'];
+        if (
+            $createdStateId === null
+            || $validationStateId === null
+            || ($etatValidation === self::ETAT_APPROUVE && $closedStateId === null)
+        ) {
+            $requiredStates = $etatValidation === self::ETAT_APPROUVE
+                ? '« Créé », « Approuvé » et « Clôturé »'
+                : '« Créé » et « Refusé »';
+            $this->errors = ['etat' => 'Les états ' . $requiredStates . ' doivent exister dans etat_global.'];
             return false;
         }
 
@@ -323,10 +334,10 @@ class DemandeAchatModel extends Model
         }
 
         try {
-            $demande = $this->db->table('demandes')
-                ->where('id', $demandeId)
-                ->where('id_etat', $createdStateId)
-                ->get()
+            $demande = $this->db->query(
+                'SELECT id FROM demandes WHERE id = ? AND id_etat = ? FOR UPDATE',
+                [$demandeId, $createdStateId],
+            )
                 ->getRowArray();
 
             if ($demande === null) {
@@ -376,6 +387,33 @@ class DemandeAchatModel extends Model
                     $this->db->transRollback();
                     $this->errors = ['demande' => 'La demande n’a pas pu être refusée.'];
                     return false;
+                }
+            } else {
+                $totalTypesValidation = $this->db->table('type_validations')
+                    ->countAllResults();
+                if ($totalTypesValidation === 0) {
+                    $this->db->transRollback();
+                    $this->errors = ['validation' => 'Aucun type de validation n’est configuré.'];
+                    return false;
+                }
+
+                $validationsApprouvees = $this->db->table('validations_demandes')
+                    ->where('id_demande', $demandeId)
+                    ->where('id_etat', $validationStateId)
+                    ->countAllResults();
+
+                if ($validationsApprouvees === $totalTypesValidation) {
+                    $demandeBuilder = $this->db->table('demandes');
+                    $updated = $demandeBuilder
+                        ->where('id', $demandeId)
+                        ->where('id_etat', $createdStateId)
+                        ->update(['id_etat' => $closedStateId]);
+
+                    if (! $updated || $this->db->affectedRows() === 0) {
+                        $this->db->transRollback();
+                        $this->errors = ['demande' => 'La demande n’a pas pu être clôturée après validation.'];
+                        return false;
+                    }
                 }
             }
 
