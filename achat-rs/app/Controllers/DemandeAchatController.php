@@ -12,8 +12,12 @@ class DemandeAchatController extends BaseController
     {
         $model = new DemandeAchatModel();
 
-        if ($this->isCurrentUserStockResponsible() || $this->isCurrentUserFinanceResponsible()) {
-            return $this->render('demandes/index_stock', [
+        if (
+            $this->isCurrentUserStockResponsible()
+            || $this->isCurrentUserFinanceResponsible()
+            || $this->isCurrentUserDgResponsible()
+        ) {
+            return $this->render('demandes/validation_demande', [
                 'title' => 'Demandes à traiter',
                 'demandes' => $model->getDemandesEtats('Créé', (string) session()->get('user_role')),
                 'success' => session()->getFlashdata('success'),
@@ -184,7 +188,8 @@ class DemandeAchatController extends BaseController
     {
         $model = new DemandeAchatModel();
         $validationResponsible = $this->isCurrentUserStockResponsible()
-            || $this->isCurrentUserFinanceResponsible();
+            || $this->isCurrentUserFinanceResponsible()
+            || $this->isCurrentUserDgResponsible();
         $manager = $this->isCurrentUserManager();
 
         if ($validationResponsible) {

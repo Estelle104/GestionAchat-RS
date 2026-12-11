@@ -3,7 +3,7 @@ $currentPage = service('uri')->getSegment(1);
 $role = strtolower(trim((string) session()->get('user_role')));
 $typeUtilisateur = strtolower(trim((string) session()->get('user_type')));
 $peutVoirDemandes = $typeUtilisateur === 'entreprise'
-    && in_array($role, ['manager', 'stock', 'finance'], true);
+    && in_array($role, ['manager', 'stock', 'finance', 'dg'], true);
 
 $menus = [
     [
