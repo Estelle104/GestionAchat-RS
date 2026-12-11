@@ -881,6 +881,69 @@ button {
     font-size: 18px;
 }
 
+.heading-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.filter-bar {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border);
+    background: #fbfcfb;
+}
+
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 150px;
+}
+
+.filter-search {
+    flex: 1 1 260px;
+}
+
+.filter-field label {
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.filter-field input {
+    min-height: 40px;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--white);
+    color: var(--text);
+    font: inherit;
+}
+
+.filter-field input:focus {
+    outline: 2px solid var(--primary-light);
+    border-color: var(--primary);
+}
+
+.filter-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.table-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    white-space: nowrap;
+}
+
 .compare-table td {
     vertical-align: middle;
 }
@@ -1176,6 +1239,33 @@ button {
 
     .demandes-heading .button {
         align-self: flex-start;
+    }
+
+    .heading-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .heading-actions .button {
+        align-self: flex-start;
+    }
+
+    .filter-bar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .filter-field,
+    .filter-search {
+        flex: 1 1 100%;
+    }
+
+    .filter-actions {
+        margin-left: 0;
+    }
+
+    .filter-actions .button {
+        flex: 1 1 auto;
     }
 
     .form-grid,

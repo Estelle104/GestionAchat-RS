@@ -17,24 +17,63 @@ class ProformaController extends BaseController
         }
 
         $model = new ProformaModel();
+        $filters = $this->getFilters();
+
         $data = [
-            'title' => $isFournisseur ? 'Mes proformas' : 'Proformas',
+            'title' => $isFournisseur ? 'Mes proformas' : 'Demandes d’achat',
             'isFournisseur' => $isFournisseur,
             'canGenerate' => $this->canGenerate(),
             'canDecide' => $this->isDg(),
             'etatCree' => ProformaModel::ETAT_CREE,
+            'filters' => $filters,
             'success' => session()->getFlashdata('success'),
             'errors' => session()->getFlashdata('errors') ?? [],
         ];
 
         if ($isFournisseur) {
-            $data['proformas'] = $model->getProformasForFournisseur((int) session()->get('user_id'));
+            $data['proformas'] = $model->getProformasForFournisseur(
+                (int) session()->get('user_id'),
+                $filters,
+            );
         } else {
-            $data['demandes'] = $model->getDemandesAProforma();
-            $data['proformas'] = $model->getProformasForEntreprise();
+            $data['demandes'] = $model->getDemandesAProforma($filters);
         }
 
         return $this->render('proformas/index', $data);
+    }
+
+    public function demande(int $demandeId): string|ResponseInterface
+    {
+        if (! $this->isEntreprise()) {
+            return $this->forbidden();
+        }
+
+        $model = new ProformaModel();
+        $demande = $model->findDemandeForGeneration($demandeId);
+
+        if ($demande === null) {
+            return $this->response->setStatusCode(404)->setBody('Demande introuvable.');
+        }
+
+        $filters = $this->getFilters();
+        $proformaActiveCount = $model->countActiveForDemande($demandeId);
+        $proformaSelection = $model->hasSelectionForDemande($demandeId);
+
+        return $this->render('proformas/demande', [
+            'title' => 'Proformas de la demande',
+            'demande' => $demande,
+            'lignes' => $model->getDemandeLines($demandeId),
+            'proformas' => $model->getProformasForDemande($demandeId, $filters),
+            'filters' => $filters,
+            'canGenerate' => $this->canGenerate(),
+            'canDecide' => $this->isDg(),
+            'etatCree' => ProformaModel::ETAT_CREE,
+            'proformaCount' => $model->countForDemande($demandeId),
+            'proformaActiveCount' => $proformaActiveCount,
+            'proformaSelection' => $proformaSelection,
+            'success' => session()->getFlashdata('success'),
+            'errors' => session()->getFlashdata('errors') ?? [],
+        ]);
     }
 
     public function create(int $demandeId): string|ResponseInterface
@@ -264,6 +303,24 @@ class ProformaController extends BaseController
 
         return redirect()->to(site_url('proformas/comparer/' . $demandeId))
             ->with('success', $message);
+    }
+
+    /**
+     * @return array{q: string, date_debut: ?string, date_fin: ?string}
+     */
+    private function getFilters(): array
+    {
+        $q = trim((string) $this->request->getGet('q'));
+        $debut = trim((string) $this->request->getGet('date_debut'));
+        $fin = trim((string) $this->request->getGet('date_fin'));
+
+        $isDate = static fn (string $value): bool => preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1;
+
+        return [
+            'q' => $q,
+            'date_debut' => $isDate($debut) ? $debut : null,
+            'date_fin' => $isDate($fin) ? $fin : null,
+        ];
     }
 
     private function isEntreprise(): bool

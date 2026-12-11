@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 
 class ProformaModel extends Model
@@ -42,14 +43,17 @@ class ProformaModel extends Model
     }
 
     /**
-     * Demandes clôturées, avec le nombre de lignes et de proformas déjà générés.
+     * Demandes d'achat liées aux proformas : demandes clôturées et demandes
+     * ayant déjà fait l'objet d'une consultation.
      *
+     * @param array{q?: string, date_debut?: ?string, date_fin?: ?string} $filters
      * @return list<array<string, mixed>>
      */
-    public function getDemandesAProforma(): array
+    public function getDemandesAProforma(array $filters = []): array
     {
-        return $this->db->table('demandes d')
+        $builder = $this->db->table('demandes d')
             ->select("d.id, d.libelle, d.date_creation, d.date_livraison, e.libelle AS etat,
+                u.nom AS demandeur,
                 COUNT(DISTINCT df.id) AS nombre_lignes,
                 (SELECT COUNT(*) FROM proformas p
                     JOIN etat_global ep ON ep.id = p.id_etat
@@ -66,14 +70,30 @@ class ProformaModel extends Model
                     JOIN etat_global ep ON ep.id = p.id_etat
                     WHERE p.id_demande = d.id
                     AND ep.libelle = '" . self::ETAT_CLOTURE . "'
-                ) AS a_selection")
+                ) AS a_selection,
+                (SELECT COUNT(*) FROM proformas p WHERE p.id_demande = d.id) AS nombre_total")
             ->join('etat_global e', 'e.id = d.id_etat')
+            ->join('utilisateurs u', 'u.id = d.id_demandeur')
             ->join('demandes_filles df', 'df.id_demande = d.id', 'left')
-            ->where('e.libelle', self::ETAT_CLOTURE)
-            ->groupBy('d.id, d.libelle, d.date_creation, d.date_livraison, e.libelle')
-            ->orderBy('d.date_creation', 'DESC')
-            ->get()
-            ->getResultArray();
+            ->groupStart()
+                ->where('e.libelle', self::ETAT_CLOTURE)
+                ->orWhereIn('d.id', static function (BaseBuilder $subquery): BaseBuilder {
+                    return $subquery->select('px.id_demande')->from('proformas px');
+                })
+            ->groupEnd()
+            ->groupBy('d.id, d.libelle, d.date_creation, d.date_livraison, e.libelle, u.nom')
+            ->orderBy('d.date_creation', 'DESC');
+
+        if (($filters['q'] ?? '') !== '') {
+            $builder->groupStart()
+                ->like('d.libelle', $filters['q'], 'both', null, true)
+                ->orLike('u.nom', $filters['q'], 'both', null, true)
+                ->groupEnd();
+        }
+
+        $this->applyDateRange($builder, 'd.date_creation', $filters);
+
+        return $builder->get()->getResultArray();
     }
 
     /**
@@ -111,9 +131,9 @@ class ProformaModel extends Model
     /**
      * @return list<array<string, mixed>>
      */
-    public function getProformasForFournisseur(int $fournisseurId): array
+    public function getProformasForFournisseur(int $fournisseurId, array $filters = []): array
     {
-        return $this->db->table('proformas p')
+        $builder = $this->db->table('proformas p')
             ->select('p.id, p.libelle, p.date_creation, p.date_livraison, p.date_echeance_paiement,
                 p.montant_total, p.prix_livraison, e.libelle AS etat,
                 u.nom AS fournisseur, d.id AS id_demande, d.libelle AS demande,
@@ -122,17 +142,26 @@ class ProformaModel extends Model
             ->join('utilisateurs u', 'u.id = p.id_fournisseur')
             ->join('demandes d', 'd.id = p.id_demande')
             ->where('p.id_fournisseur', $fournisseurId)
-            ->orderBy('p.date_creation', 'DESC')
-            ->get()
-            ->getResultArray();
+            ->orderBy('p.date_creation', 'DESC');
+
+        if (($filters['q'] ?? '') !== '') {
+            $builder->groupStart()
+                ->like('p.libelle', $filters['q'], 'both', null, true)
+                ->orLike('d.libelle', $filters['q'], 'both', null, true)
+                ->groupEnd();
+        }
+
+        $this->applyDateRange($builder, 'p.date_livraison', $filters, false);
+
+        return $builder->get()->getResultArray();
     }
 
     /**
      * @return list<array<string, mixed>>
      */
-    public function getProformasForDemande(int $demandeId): array
+    public function getProformasForDemande(int $demandeId, array $filters = []): array
     {
-        return $this->db->table('proformas p')
+        $builder = $this->db->table('proformas p')
             ->select('p.id, p.libelle, p.date_creation, p.date_livraison, p.date_echeance_paiement,
                 p.montant_total, p.prix_livraison, e.libelle AS etat,
                 u.nom AS fournisseur, d.id AS id_demande, d.libelle AS demande,
@@ -141,9 +170,35 @@ class ProformaModel extends Model
             ->join('utilisateurs u', 'u.id = p.id_fournisseur')
             ->join('demandes d', 'd.id = p.id_demande')
             ->where('p.id_demande', $demandeId)
-            ->orderBy('p.id')
-            ->get()
-            ->getResultArray();
+            ->orderBy('p.id');
+
+        if (($filters['q'] ?? '') !== '') {
+            $builder->groupStart()
+                ->like('p.libelle', $filters['q'], 'both', null, true)
+                ->orLike('u.nom', $filters['q'], 'both', null, true)
+                ->groupEnd();
+        }
+
+        $this->applyDateRange($builder, 'p.date_livraison', $filters, false);
+
+        return $builder->get()->getResultArray();
+    }
+
+    /**
+     * @param array{q?: string, date_debut?: ?string, date_fin?: ?string} $filters
+     */
+    private function applyDateRange(BaseBuilder $builder, string $column, array $filters, bool $withTime = true): void
+    {
+        $startSuffix = $withTime ? ' 00:00:00' : '';
+        $endSuffix = $withTime ? ' 23:59:59' : '';
+
+        if (! empty($filters['date_debut'])) {
+            $builder->where($column . ' >=', $filters['date_debut'] . $startSuffix);
+        }
+
+        if (! empty($filters['date_fin'])) {
+            $builder->where($column . ' <=', $filters['date_fin'] . $endSuffix);
+        }
     }
 
     public function countForDemande(int $demandeId): int

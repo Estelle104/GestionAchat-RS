@@ -24,6 +24,7 @@ $routes->group('proformas', ['filter' => ['auth']], static function ($routes): v
     $routes->get('/', 'ProformaController::index');
     $routes->get('generer/(:num)', 'ProformaController::create/$1');
     $routes->post('generer/(:num)', 'ProformaController::store/$1');
+    $routes->get('demande/(:num)', 'ProformaController::demande/$1');
     $routes->get('(:num)/remplir', 'ProformaController::fill/$1');
     $routes->post('(:num)/remplir', 'ProformaController::submit/$1');
     $routes->get('(:num)', 'ProformaController::show/$1');
