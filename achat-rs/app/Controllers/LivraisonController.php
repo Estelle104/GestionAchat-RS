@@ -31,10 +31,9 @@ class LivraisonController extends BaseController
     {
         if (! $this->isSupplier()) return $this->forbidden();
         $post = $this->request->getPost();
-        $quantities = is_array($post['quantites'] ?? null) ? $post['quantites'] : [];
         $id = filter_var($post['id_bon_commande'] ?? null, FILTER_VALIDATE_INT);
         $date = trim((string) ($post['date_livraison'] ?? ''));
-        $deliveryId = $id === false ? false : (new LivraisonModel())->createForSupplier((int) $sessionId = (int) session()->get('user_id'), (int) $id, trim((string) ($post['libelle'] ?? '')), $date, $quantities);
+        $deliveryId = $id === false ? false : (new LivraisonModel())->createForSupplier((int) session()->get('user_id'), (int) $id, trim((string) ($post['libelle'] ?? '')), $date);
         if ($deliveryId === false) return redirect()->back()->withInput()->with('error', 'La livraison est invalide ou dépasse les quantités commandées.');
         return redirect()->to(site_url('livraisons/' . $deliveryId))->with('success', 'Le bon de livraison a été créé.');
     }
