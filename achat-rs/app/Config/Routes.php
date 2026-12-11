@@ -11,16 +11,16 @@ $routes->get('dashboard', 'DashboardController::index' , ['filter' => ['auth']])
 $routes->get('stocks', 'Home::stock', ['filter' => ['auth']]);
 
 $routes->group('demandes', ['filter' => 'auth'], static function ($routes): void {
-    $routes->get('/', 'DemandeAchatController::index', ['filter' => 'role:manager,stock']);
+    $routes->get('/', 'DemandeAchatController::index', ['filter' => 'role:manager,stock,finance']);
     $routes->get('nouvelle', 'DemandeAchatController::create', ['filter' => 'role:manager']);
     $routes->post('previsualiser', 'DemandeAchatController::preview', ['filter' => 'role:manager']);
     $routes->post('reviser', 'DemandeAchatController::revise', ['filter' => 'role:manager']);
     $routes->post('confirmer', 'DemandeAchatController::confirm', ['filter' => 'role:manager']);
-    $routes->get('(:num)', 'DemandeAchatController::show/$1', ['filter' => 'role:manager,stock']);
+    $routes->get('(:num)', 'DemandeAchatController::show/$1', ['filter' => 'role:manager,stock,finance']);
     $routes->get('(:num)/modifier', 'DemandeAchatController::edit/$1', ['filter' => 'role:manager']);
     $routes->post('(:num)/annuler', 'DemandeAchatController::cancel/$1', ['filter' => 'role:manager']);
-    $routes->post('(:num)/approuver', 'DemandeAchatController::approve/$1', ['filter' => 'role:stock']);
-    $routes->post('(:num)/refuser', 'DemandeAchatController::refuse/$1', ['filter' => 'role:stock']);
+    $routes->post('(:num)/approuver', 'DemandeAchatController::approve/$1', ['filter' => 'role:stock,finance']);
+    $routes->post('(:num)/refuser', 'DemandeAchatController::refuse/$1', ['filter' => 'role:stock,finance']);
 });
 $routes->group('demandes', ['filter' => ['auth', 'roles:Manager']], static function ($routes): void {
     $routes->get('/', 'DemandeAchatController::index');

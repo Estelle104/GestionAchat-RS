@@ -8,7 +8,7 @@
         <p>Détail de la demande n°<?= esc($demande['id']) ?></p>
     </div>
     <a class="button button-secondary" href="<?= site_url('demandes') ?>">
-        <?= ($estResponsableStock ?? false) ? 'Retour aux demandes à traiter' : 'Retour à mes demandes' ?>
+        <?= ($estResponsableValidation ?? false) ? 'Retour aux demandes à traiter' : 'Retour à mes demandes' ?>
     </a>
 </div>
 

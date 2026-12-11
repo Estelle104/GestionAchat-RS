@@ -12,7 +12,7 @@ class DemandeAchatController extends BaseController
     {
         $model = new DemandeAchatModel();
 
-        if ($this->isStockResponsible()) {
+        if ($this->isCurrentUserStockResponsible() || $this->isCurrentUserFinanceResponsible()) {
             return $this->render('demandes/index_stock', [
                 'title' => 'Demandes à traiter',
                 'demandes' => $model->getDemandesEtats('Créé', (string) session()->get('user_role')),
@@ -21,7 +21,7 @@ class DemandeAchatController extends BaseController
             ]);
         }
 
-        if (! $this->isManager()) {
+        if (! $this->isCurrentUserManager()) {
             return $this->forbidden();
         }
 
@@ -183,14 +183,16 @@ class DemandeAchatController extends BaseController
     public function show(int $id): string|ResponseInterface
     {
         $model = new DemandeAchatModel();
-        $stockResponsible = $this->isStockResponsible();
+        $validationResponsible = $this->isCurrentUserStockResponsible()
+            || $this->isCurrentUserFinanceResponsible();
+        $manager = $this->isCurrentUserManager();
 
-        if ($stockResponsible) {
+        if ($validationResponsible) {
             $demande = $model->findDemande($id);
             if ($demande === null || strtolower((string) $demande['etat']) !== 'créé') {
-                return $this->response->setStatusCode(404)->setBody('Demande introuvable ou non disponible pour le service stock.');
+                return $this->response->setStatusCode(404)->setBody('Demande introuvable ou non disponible pour votre service.');
             }
-        } elseif ($this->isManager()) {
+        } elseif ($manager) {
             $demande = $model->findOwnedDemande($id, (int) session()->get('user_id'));
         } else {
             return $this->forbidden();
@@ -200,7 +202,7 @@ class DemandeAchatController extends BaseController
             return $this->response->setStatusCode(404)->setBody('Demande introuvable.');
         }
 
-        $peutValider = $stockResponsible
+        $peutValider = $validationResponsible
             && $demande['etat'] === 'Créé'
             && ! $model->hasValidationForType($id, (string) session()->get('user_role'));
 
@@ -208,9 +210,9 @@ class DemandeAchatController extends BaseController
             'title' => 'Détail de la demande',
             'demande' => $demande,
             'lignes' => $model->getLinesForDemande($id),
-            'peutModifier' => ! $stockResponsible && $model->isEditableStatus($demande['etat']),
+            'peutModifier' => $manager && $model->isEditableStatus($demande['etat']),
             'peutValider' => $peutValider,
-            'estResponsableStock' => $stockResponsible,
+            'estResponsableValidation' => $validationResponsible,
             'success' => session()->getFlashdata('success'),
             'errors' => session()->getFlashdata('errors') ?? [],
         ]);
