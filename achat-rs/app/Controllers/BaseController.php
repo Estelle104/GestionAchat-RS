@@ -27,20 +27,26 @@ abstract class BaseController extends Controller
         return strtolower(trim((string) session()->get('user_role'))) === strtolower(trim($role));
     }
 
-    protected function isEntrepriseUser(): bool
+    protected function isCurrentUserEntreprise(): bool
     {
         return strtolower(trim((string) session()->get('user_type'))) === 'entreprise';
     }
 
-    protected function isManager(): bool
+    protected function isCurrentUserManager(): bool
     {
-        return $this->isEntrepriseUser() && $this->hasRole('manager');
+        return $this->isCurrentUserEntreprise() && $this->hasRole('manager');
     }
 
-    protected function isStockResponsible(): bool
+    protected function isCurrentUserStockResponsible(): bool
     {
-        return $this->isEntrepriseUser() && $this->hasRole('stock');
+        return $this->isCurrentUserEntreprise() && $this->hasRole('stock');
     }
+
+    protected function isCurrentUserFinanceResponsible(): bool
+    {
+        return $this->isCurrentUserEntreprise() && $this->hasRole('finance');
+    }
+
     /**
      * Be sure to declare properties for any property fetch you initialized.
      * The creation of dynamic property is deprecated in PHP 8.2.
