@@ -1,5 +1,9 @@
 <?php
 $currentPage = service('uri')->getSegment(1);
+$role = strtolower(trim((string) session()->get('user_role')));
+$typeUtilisateur = strtolower(trim((string) session()->get('user_type')));
+$peutVoirDemandes = $typeUtilisateur === 'entreprise'
+    && in_array($role, ['manager', 'stock'], true);
 
 $menus = [
     [
@@ -10,7 +14,8 @@ $menus = [
     [
         'titre' => 'Demandes d\'achat',
         'url' => 'demandes',
-        'icon' => '▤'
+        'icon' => '▤',
+        'visible' => $peutVoirDemandes,
     ],
     [
         'titre' => 'Produits',
@@ -88,6 +93,7 @@ $menus = [
         <nav class="sidebar-menu">
 
             <?php foreach ($menus as $menu): ?>
+                <?php if (($menu['visible'] ?? true) === false) continue; ?>
 
                 <a
                     href="<?= base_url($menu['url']) ?>"

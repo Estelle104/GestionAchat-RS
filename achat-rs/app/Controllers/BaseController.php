@@ -22,6 +22,25 @@ use Psr\Log\LoggerInterface;
  */
 abstract class BaseController extends Controller
 {
+    protected function hasRole(string $role): bool
+    {
+        return strtolower(trim((string) session()->get('user_role'))) === strtolower(trim($role));
+    }
+
+    protected function isEntrepriseUser(): bool
+    {
+        return strtolower(trim((string) session()->get('user_type'))) === 'entreprise';
+    }
+
+    protected function isManager(): bool
+    {
+        return $this->isEntrepriseUser() && $this->hasRole('manager');
+    }
+
+    protected function isStockResponsible(): bool
+    {
+        return $this->isEntrepriseUser() && $this->hasRole('stock');
+    }
     /**
      * Be sure to declare properties for any property fetch you initialized.
      * The creation of dynamic property is deprecated in PHP 8.2.

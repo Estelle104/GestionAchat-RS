@@ -10,11 +10,20 @@ class DemandeAchatController extends BaseController
 {
     public function index(): string|ResponseInterface
     {
+        $model = new DemandeAchatModel();
+
+        if ($this->isStockResponsible()) {
+            return $this->render('demandes/index_stock', [
+                'title' => 'Demandes à traiter',
+                'demandes' => $model->getDemandesEtats('Créé', (string) session()->get('user_role')),
+                'success' => session()->getFlashdata('success'),
+                'errors' => session()->getFlashdata('errors') ?? [],
+            ]);
+        }
+
         if (! $this->isManager()) {
             return $this->forbidden();
         }
-
-        $model = new DemandeAchatModel();
 
         return $this->render('demandes/index', [
             'title' => 'Demandes d’achat',
@@ -26,20 +35,12 @@ class DemandeAchatController extends BaseController
 
     public function create(): string|ResponseInterface
     {
-        if (! $this->isManager()) {
-            return $this->forbidden();
-        }
-
         helper('form');
         return $this->renderForm([], [['id_produit' => '', 'qte' => '']], null, 'Nouvelle demande d’achat');
     }
 
     public function edit(int $id): string|ResponseInterface
     {
-        if (! $this->isManager()) {
-            return $this->forbidden();
-        }
-
         helper('form');
         $model = new DemandeAchatModel();
         $demande = $model->findOwnedDemande($id, (int) session()->get('user_id'));
@@ -71,10 +72,6 @@ class DemandeAchatController extends BaseController
 
     public function preview(): string|ResponseInterface
     {
-        if (! $this->isManager()) {
-            return $this->forbidden();
-        }
-
         [$main, $lines, $id, $idError] = $this->getPostedData();
 
         $model = new DemandeAchatModel();
@@ -116,10 +113,6 @@ class DemandeAchatController extends BaseController
 
     public function confirm(): ResponseInterface
     {
-        if (! $this->isManager()) {
-            return $this->forbidden();
-        }
-
         [$main, $lines, $id, $idError] = $this->getPostedData();
         $model = new DemandeAchatModel();
         $userId = (int) session()->get('user_id');
@@ -167,10 +160,6 @@ class DemandeAchatController extends BaseController
 
     public function revise(): ResponseInterface
     {
-        if (! $this->isManager()) {
-            return $this->forbidden();
-        }
-
         [, , $id, $idError] = $this->getPostedData();
         if ($idError !== null) {
             return redirect()->to(site_url('demandes/nouvelle'))
@@ -193,22 +182,35 @@ class DemandeAchatController extends BaseController
 
     public function show(int $id): string|ResponseInterface
     {
-        if (! $this->isManager()) {
+        $model = new DemandeAchatModel();
+        $stockResponsible = $this->isStockResponsible();
+
+        if ($stockResponsible) {
+            $demande = $model->findDemande($id);
+            if ($demande === null || strtolower((string) $demande['etat']) !== 'créé') {
+                return $this->response->setStatusCode(404)->setBody('Demande introuvable ou non disponible pour le service stock.');
+            }
+        } elseif ($this->isManager()) {
+            $demande = $model->findOwnedDemande($id, (int) session()->get('user_id'));
+        } else {
             return $this->forbidden();
         }
-
-        $model = new DemandeAchatModel();
-        $demande = $model->findOwnedDemande($id, (int) session()->get('user_id'));
 
         if ($demande === null) {
             return $this->response->setStatusCode(404)->setBody('Demande introuvable.');
         }
 
+        $peutValider = $stockResponsible
+            && $demande['etat'] === 'Créé'
+            && ! $model->hasValidationForType($id, (string) session()->get('user_role'));
+
         return $this->render('demandes/show', [
             'title' => 'Détail de la demande',
             'demande' => $demande,
             'lignes' => $model->getLinesForDemande($id),
-            'peutModifier' => $model->isEditableStatus($demande['etat']),
+            'peutModifier' => ! $stockResponsible && $model->isEditableStatus($demande['etat']),
+            'peutValider' => $peutValider,
+            'estResponsableStock' => $stockResponsible,
             'success' => session()->getFlashdata('success'),
             'errors' => session()->getFlashdata('errors') ?? [],
         ]);
@@ -216,10 +218,6 @@ class DemandeAchatController extends BaseController
 
     public function cancel(int $id): ResponseInterface
     {
-        if (! $this->isManager()) {
-            return $this->forbidden();
-        }
-
         $model = new DemandeAchatModel();
         if (! $model->cancelOwnedDemande($id, (int) session()->get('user_id'))) {
             return redirect()->to(site_url('demandes'))
@@ -228,6 +226,40 @@ class DemandeAchatController extends BaseController
 
         return redirect()->to(site_url('demandes'))
             ->with('success', 'La demande a été annulée.');
+    }
+
+    public function approve(int $id): ResponseInterface
+    {
+        return $this->saveValidation($id, 'Approuvé', 'La validation a été enregistrée.');
+    }
+
+    public function refuse(int $id): ResponseInterface
+    {
+        return $this->saveValidation($id, 'Refusé', 'La demande a été refusée.');
+    }
+
+    private function saveValidation(int $id, string $decision, string $successMessage): ResponseInterface
+    {
+        $commentaire = $this->request->getPost('commentaire');
+        if ($commentaire !== null && ! is_string($commentaire)) {
+            return redirect()->to(site_url('demandes'))
+                ->with('errors', ['commentaire' => 'Le commentaire est invalide.']);
+        }
+
+        $model = new DemandeAchatModel();
+        if (! $model->enregistrerValidation(
+            $id,
+            (int) session()->get('user_id'),
+            (string) session()->get('user_role'),
+            $decision,
+            is_string($commentaire) && trim($commentaire) !== '' ? trim($commentaire) : null,
+        )) {
+            return redirect()->to(site_url('demandes'))
+                ->with('errors', $model->getErrors());
+        }
+
+        return redirect()->to(site_url('demandes'))
+            ->with('success', $successMessage);
     }
 
     private function renderForm(array $main, array $lines, ?int $id, string $title): string
@@ -301,12 +333,6 @@ class DemandeAchatController extends BaseController
             'nomUtilisateur' => session()->get('user_name'),
             'roleUtilisateur' => session()->get('user_role'),
         ], $data));
-    }
-
-    private function isManager(): bool
-    {
-        return strtolower((string) session()->get('user_role')) === 'manager'
-            && strtolower((string) session()->get('user_type')) === 'entreprise';
     }
 
     private function forbidden(): ResponseInterface
