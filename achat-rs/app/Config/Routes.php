@@ -64,3 +64,10 @@ $routes->group('receptions', ['filter' => ['auth', 'roles:Stock']], static funct
     $routes->post('retours/(:num)/valider', 'ReceptionController::validateReturn/$1');
 });
 
+$routes->group('livraisons', ['filter' => ['auth']], static function ($routes): void {
+    $routes->get('/', 'LivraisonController::index');
+    $routes->get('nouvelle/(:num)', 'LivraisonController::create/$1');
+    $routes->post('enregistrer', 'LivraisonController::store');
+    $routes->get('(:num)', 'LivraisonController::show/$1');
+});
+

@@ -1,0 +1,5 @@
+<?= $this->extend('layouts/main') ?>
+<?= $this->section('content') ?>
+<div class="demandes-heading"><div><h2><?= esc($livraison['libelle']) ?></h2><p>Bon de livraison n°<?= esc($livraison['id']) ?></p></div><a class="button button-secondary" href="<?= site_url('livraisons') ?>">Retour</a></div>
+<?php if ($success): ?><div class="notice notice-success"><?= esc($success) ?></div><?php endif; ?><section class="content-card"><div class="card-body"><p><strong>Fournisseur :</strong> <?= esc($livraison['fournisseur']) ?></p><p><strong>Bon de commande :</strong> <?= esc($livraison['bon_commande']) ?></p><p><strong>Date de livraison :</strong> <?= esc(date('d/m/Y', strtotime($livraison['date_livraison']))) ?></p><p><strong>État :</strong> <?= esc($livraison['etat']) ?></p></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Produit</th><th>Quantité livrée</th></tr></thead><tbody><?php foreach ($livraison['lignes'] as $ligne): ?><tr><td><?= esc($ligne['produit']) ?></td><td><?= esc($ligne['qte_livree']) ?></td></tr><?php endforeach; ?></tbody></table></div></section>
+<?= $this->endSection() ?>
