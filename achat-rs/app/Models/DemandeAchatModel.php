@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use CodeIgniter\Database\RawSql;
 use CodeIgniter\Model;
 use DateTimeImmutable;
 
@@ -20,6 +21,8 @@ class DemandeAchatModel extends Model
 
     private const ETAT_INITIAL = 'Créé';
     private const ETAT_MODIFIE = 'Créé';
+    private const ETAT_APPROUVE = 'Approuvé';
+    private const ETAT_REFUSE = 'Refusé';
     private const ETAT_ANNULE = 'Annulé';
 
     /**
@@ -202,7 +205,7 @@ class DemandeAchatModel extends Model
     /**
      * @return list<array<string, mixed>>
      */
-    public function getDemandesEtats(string $etats): array
+    public function getDemandesEtats(string $etats, ?string $typeValidation = null): array
     {
         $labels = array_values(array_filter(
             array_map('trim', explode(',', $etats)),
@@ -212,14 +215,28 @@ class DemandeAchatModel extends Model
             return [];
         }
 
-        $demandes = $this->db->table('demandes')
+        $builder = $this->db->table('demandes')
             ->select('demandes.*, etat_global.libelle AS etat, utilisateurs.nom AS demandeur')
             ->join('etat_global', 'etat_global.id = demandes.id_etat')
             ->join('utilisateurs', 'utilisateurs.id = demandes.id_demandeur')
             ->whereIn('etat_global.libelle', $labels)
-            ->orderBy('demandes.date_creation', 'DESC')
-            ->get()
-            ->getResultArray();
+            ->orderBy('demandes.date_creation', 'DESC');
+
+        if ($typeValidation !== null && trim($typeValidation) !== '') {
+            $validationTypeId = $this->getValidationTypeId($typeValidation);
+            if ($validationTypeId === null) {
+                throw new \RuntimeException('Le type de validation « ' . trim($typeValidation) . ' » est absent de la table type_validations.');
+            }
+
+            $builder->whereNotIn('demandes.id', static function ($subquery) use ($validationTypeId) {
+                return $subquery
+                    ->select('id_demande')
+                    ->from('validations_demandes')
+                    ->where('id_type_validation', $validationTypeId);
+            });
+        }
+
+        $demandes = $builder->get()->getResultArray();
 
         if ($demandes === []) {
             return [];
@@ -259,6 +276,120 @@ class DemandeAchatModel extends Model
             ->getRowArray();
 
         return $demande ?: null;
+    }
+
+    public function hasValidationForType(int $demandeId, string $typeValidation): bool
+    {
+        $validationTypeId = $this->getValidationTypeId($typeValidation);
+        if ($validationTypeId === null) {
+            throw new \RuntimeException('Le type de validation « ' . trim($typeValidation) . ' » est absent de la table type_validations.');
+        }
+
+        return $this->db->table('validations_demandes')
+            ->where('id_demande', $demandeId)
+            ->where('id_type_validation', $validationTypeId)
+            ->countAllResults() > 0;
+    }
+
+    public function enregistrerValidation(
+        int $demandeId,
+        int $userId,
+        string $typeValidation,
+        string $etatValidation,
+        ?string $commentaire = null,
+    ): bool {
+        if (! in_array($etatValidation, [self::ETAT_APPROUVE, self::ETAT_REFUSE], true)) {
+            $this->errors = ['validation' => 'La décision de validation est invalide.'];
+            return false;
+        }
+
+        $createdStateId = $this->getStateId(self::ETAT_INITIAL);
+        $validationStateId = $this->getStateId($etatValidation);
+        $validationTypeId = $this->getValidationTypeId($typeValidation);
+
+        if ($createdStateId === null || $validationStateId === null) {
+            $this->errors = ['etat' => 'Les états « Créé », « Approuvé » et « Refusé » doivent exister dans etat_global.'];
+            return false;
+        }
+
+        if ($validationTypeId === null) {
+            $this->errors = ['validation' => 'Le type de validation « ' . trim($typeValidation) . ' » est absent de la table type_validations.'];
+            return false;
+        }
+
+        if (! $this->db->transBegin()) {
+            $this->errors = ['enregistrement' => 'La transaction de validation n’a pas pu démarrer.'];
+            return false;
+        }
+
+        try {
+            $demande = $this->db->table('demandes')
+                ->where('id', $demandeId)
+                ->where('id_etat', $createdStateId)
+                ->get()
+                ->getRowArray();
+
+            if ($demande === null) {
+                $this->db->transRollback();
+                $this->errors = ['demande' => 'Cette demande n’est plus à l’état « Créé » ou est introuvable.'];
+                return false;
+            }
+
+            $validationExistante = $this->db->table('validations_demandes')
+                ->where('id_demande', $demandeId)
+                ->where('id_type_validation', $validationTypeId)
+                ->get()
+                ->getRowArray();
+
+            if ($validationExistante !== null) {
+                $this->db->transRollback();
+                $this->errors = ['validation' => 'Ce type de validation a déjà été enregistré pour cette demande.'];
+                return false;
+            }
+
+            $validationBuilder = $this->db->table('validations_demandes');
+            $inserted = $validationBuilder
+                ->set('date_validation', 'CURRENT_TIMESTAMP', false)
+                ->insert([
+                    'id_demande' => $demandeId,
+                    'id_utilisateur' => $userId,
+                    'id_type_validation' => $validationTypeId,
+                    'id_etat' => $validationStateId,
+                    'commentaire' => $commentaire,
+                ]);
+
+            if (! $inserted) {
+                $this->db->transRollback();
+                $this->errors = ['validation' => 'La validation n’a pas pu être enregistrée.'];
+                return false;
+            }
+
+            if ($etatValidation === self::ETAT_REFUSE) {
+                $demandeBuilder = $this->db->table('demandes');
+                $updated = $demandeBuilder
+                    ->set('date_envoye', 'CURRENT_TIMESTAMP', false)
+                    ->where('id', $demandeId)
+                    ->where('id_etat', $createdStateId)
+                    ->update(['id_etat' => $validationStateId]);
+
+                if (! $updated || $this->db->affectedRows() === 0) {
+                    $this->db->transRollback();
+                    $this->errors = ['demande' => 'La demande n’a pas pu être refusée.'];
+                    return false;
+                }
+            }
+
+            if (! $this->db->transStatus() || ! $this->db->transCommit()) {
+                $this->db->transRollback();
+                $this->errors = ['enregistrement' => 'La transaction de validation n’a pas pu être validée.'];
+                return false;
+            }
+
+            return true;
+        } catch (\Throwable $exception) {
+            $this->db->transRollback();
+            throw $exception;
+        }
     }
 
     /**
@@ -550,6 +681,22 @@ class DemandeAchatModel extends Model
             ->getRowArray();
 
         return $state === null ? null : (int) $state['id'];
+    }
+
+    private function getValidationTypeId(string $label): ?int
+    {
+        $normalizedLabel = strtolower(trim($label));
+        if ($normalizedLabel === '') {
+            return null;
+        }
+
+        $type = $this->db->table('type_validations')
+            ->select('id')
+            ->where(new RawSql('LOWER(libelle) = ' . $this->db->escape($normalizedLabel)))
+            ->get()
+            ->getRowArray();
+
+        return $type === null ? null : (int) $type['id'];
     }
 
     /**

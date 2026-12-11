@@ -34,7 +34,7 @@
                         <th>Livraison souhaitée</th>
                         <th>Produits</th>
                         <th>État</th>
-                        <th><span class="sr-only">Actions</span></th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -46,7 +46,27 @@
                             <td><?= empty($demande['date_livraison']) ? '—' : esc(date('d/m/Y', strtotime($demande['date_livraison']))) ?></td>
                             <td><?= esc($demande['nombre_lignes']) ?></td>
                             <td><span class="status-badge"><?= esc($demande['etat']) ?></span></td>
-                            <td><a class="table-link" href="<?= site_url('demandes/' . $demande['id']) ?>">Voir</a></td>
+                            <td>
+                                <div class="table-actions">
+                                    <a class="table-link" href="<?= site_url('demandes/' . $demande['id']) ?>">Voir</a>
+                                    <button
+                                        class="button button-icon button-approve"
+                                        type="button"
+                                        data-validation-trigger
+                                        data-validation-url="<?= esc(site_url('demandes/' . $demande['id'] . '/approuver'), 'attr') ?>"
+                                        data-validation-decision="approve"
+                                        aria-label="Approuver la demande"
+                                    >✓</button>
+                                    <button
+                                        class="button button-icon button-refuse"
+                                        type="button"
+                                        data-validation-trigger
+                                        data-validation-url="<?= esc(site_url('demandes/' . $demande['id'] . '/refuser'), 'attr') ?>"
+                                        data-validation-decision="refuse"
+                                        aria-label="Refuser la demande"
+                                    >✕</button>
+                                </div>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -54,5 +74,7 @@
         </div>
     <?php endif; ?>
 </section>
+
+<?= $this->include('demandes/partials/validation_dialog') ?>
 
 <?= $this->endSection() ?>

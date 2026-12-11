@@ -29,6 +29,25 @@
         <div class="form-field-wide"><span class="detail-label">Description</span><p><?= nl2br(esc($demande['description'] ?? '—')) ?></p></div>
     </div>
 
+    <?php if ($peutValider ?? false): ?>
+        <div class="form-actions">
+            <button
+                class="button button-primary"
+                type="button"
+                data-validation-trigger
+                data-validation-url="<?= esc(site_url('demandes/' . $demande['id'] . '/approuver'), 'attr') ?>"
+                data-validation-decision="approve"
+            >✓ Accepter</button>
+            <button
+                class="button button-danger"
+                type="button"
+                data-validation-trigger
+                data-validation-url="<?= esc(site_url('demandes/' . $demande['id'] . '/refuser'), 'attr') ?>"
+                data-validation-decision="refuse"
+            >✕ Refuser</button>
+        </div>
+    <?php endif; ?>
+
     <div class="card-header"><h3>Produits demandés</h3></div>
     <div class="table-wrap">
         <table class="data-table">
@@ -55,6 +74,11 @@
             </form>
         </div>
     <?php endif; ?>
+
 </section>
+
+<?php if ($peutValider ?? false): ?>
+    <?= $this->include('demandes/partials/validation_dialog') ?>
+<?php endif; ?>
 
 <?= $this->endSection() ?>
