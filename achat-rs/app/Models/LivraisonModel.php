@@ -23,6 +23,7 @@ class LivraisonModel extends Model
             ->select('bc.id, bc.libelle, bc.date_creation, p.libelle AS proforma')
             ->join('proformas p', 'p.id = bc.id_proforma')
             ->where('p.id_fournisseur', $supplierId)
+            ->where('NOT EXISTS (SELECT 1 FROM livraisons l WHERE l.id_bon_commande = bc.id)', null, false)
             ->orderBy('bc.date_creation', 'DESC')->get()->getResultArray();
     }
 
@@ -76,23 +77,22 @@ class LivraisonModel extends Model
         return $lines;
     }
 
-    public function createForSupplier(int $supplierId, int $orderId, string $libelle, string $date, array $quantities): int|false
+    public function createForSupplier(int $supplierId, int $orderId, string $libelle, string $date): int|false
     {
         $order = $this->getOrderForSupplier($orderId, $supplierId);
         $dateObject = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if ($order === null || $libelle === '' || $dateObject === false || $dateObject->format('Y-m-d') !== $date) return false;
 
+        if ($this->db->table('livraisons')->where('id_bon_commande', $orderId)->countAllResults() > 0) return false;
+
         $linesToInsert = [];
         foreach ($order['lignes'] as $line) {
-            $value = $quantities[$line['id']] ?? '';
-            if ($value === '' || (float) $value === 0) continue;
-            if (! is_scalar($value) || ! preg_match('/^\d{1,11}(?:\.\d{1,3})?$/D', (string) $value)
-                || (float) $value <= 0 || (float) $value > (float) $line['qte_restante']) return false;
-            $linesToInsert[] = ['id_bon_commande_fille' => $line['id'], 'qte' => (string) $value];
+            if ((float) $line['qte_restante'] <= 0) return false;
+            $linesToInsert[] = ['id_bon_commande_fille' => $line['id'], 'qte' => (string) $line['qte_restante']];
         }
         if ($linesToInsert === []) return false;
 
-        $state = $this->db->table('etat_global')->select('id')->where('libelle', 'Créé')->get()->getRowArray();
+        $state = $this->db->table('etat_global')->select('id')->where('libelle', 'Clôturé')->get()->getRowArray();
         if ($state === null) return false;
         $this->db->transStart();
         $this->db->table('livraisons')->insert([
