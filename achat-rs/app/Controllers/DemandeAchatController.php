@@ -205,15 +205,21 @@ class DemandeAchatController extends BaseController
             return $this->response->setStatusCode(404)->setBody('Demande introuvable.');
         }
 
-        $proformaCount = (new ProformaModel())->countForDemande($id);
+        $proformaModel = new ProformaModel();
+        $proformaCount = $proformaModel->countForDemande($id);
+        $proformaActiveCount = $proformaModel->countActiveForDemande($id);
+        $proformaSelection = $proformaModel->hasSelectionForDemande($id);
 
         return $this->render('demandes/show', [
             'title' => 'Détail de la demande',
             'demande' => $demande,
             'lignes' => $model->getLinesForDemande($id),
             'peutModifier' => $model->isEditableStatus($demande['etat']),
-            'peutGenererProforma' => $demande['etat'] === ProformaModel::ETAT_CLOTURE && $proformaCount === 0,
+            'peutGenererProforma' => $demande['etat'] === ProformaModel::ETAT_CLOTURE
+                && $proformaActiveCount === 0
+                && ! $proformaSelection,
             'proformaCount' => $proformaCount,
+            'proformaSelection' => $proformaSelection,
             'success' => session()->getFlashdata('success'),
             'errors' => session()->getFlashdata('errors') ?? [],
         ]);

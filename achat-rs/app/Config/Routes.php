@@ -29,6 +29,13 @@ $routes->group('proformas', ['filter' => ['auth']], static function ($routes): v
     $routes->get('(:num)', 'ProformaController::show/$1');
 });
 
+$routes->group('proformas', ['filter' => ['auth', 'roles:DG']], static function ($routes): void {
+    $routes->get('comparer/(:num)', 'ProformaController::compare/$1');
+    $routes->post('comparer/(:num)/approuver', 'ProformaController::approve/$1');
+    $routes->post('comparer/(:num)/refuser', 'ProformaController::reject/$1');
+    $routes->post('comparer/(:num)/relancer', 'ProformaController::relaunch/$1');
+});
+
 $routes->group('commandes', ['filter' => ['auth', 'roles:Finance']], static function ($routes): void {
     $routes->get('/', 'BonCommandeController::index');
     $routes->post('creer', 'BonCommandeController::create');

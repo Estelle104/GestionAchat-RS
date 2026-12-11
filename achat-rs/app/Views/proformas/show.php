@@ -20,7 +20,12 @@
 <?php endforeach; ?>
 
 <?php if ($isFournisseur): ?>
-    <?php if (empty($proforma['date_livraison'])): ?>
+    <?php if ($proforma['etat'] !== ($etatCree ?? 'Créé')): ?>
+        <div class="notice notice-error" role="status">
+            Cette consultation est clôturée (état : <?= esc($proforma['etat']) ?>).
+            Ce proforma n’est plus modifiable.
+        </div>
+    <?php elseif (empty($proforma['date_livraison'])): ?>
         <div class="notice notice-success proforma-cta" role="status">
             <span>Ce proforma vous est destiné. Complétez vos prix et rendez-le à l’entreprise.</span>
             <a class="button button-primary" href="<?= site_url('proformas/' . $proforma['id'] . '/remplir') ?>">
@@ -32,6 +37,12 @@
             Ce proforma a été rendu à l’entreprise. Il n’est plus modifiable.
         </div>
     <?php endif; ?>
+<?php elseif (! empty($canDecide)): ?>
+    <div class="notice notice-success proforma-cta" role="status">
+        <span>Comparez les offres rendues de cette demande et rendez la décision.</span>
+        <a class="button button-primary"
+            href="<?= site_url('proformas/comparer/' . $proforma['id_demande']) ?>">Comparer les offres</a>
+    </div>
 <?php endif; ?>
 
 <section class="content-card proforma-section">

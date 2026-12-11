@@ -21,6 +21,8 @@ class ProformaController extends BaseController
             'title' => $isFournisseur ? 'Mes proformas' : 'Proformas',
             'isFournisseur' => $isFournisseur,
             'canGenerate' => $this->canGenerate(),
+            'canDecide' => $this->isDg(),
+            'etatCree' => ProformaModel::ETAT_CREE,
             'success' => session()->getFlashdata('success'),
             'errors' => session()->getFlashdata('errors') ?? [],
         ];
@@ -53,9 +55,9 @@ class ProformaController extends BaseController
                 ->with('errors', ['demande' => 'Seules les demandes clôturées peuvent générer des proformas.']);
         }
 
-        if ($model->countForDemande($demandeId) > 0) {
+        if ($model->countActiveForDemande($demandeId) > 0 || $model->hasSelectionForDemande($demandeId)) {
             return redirect()->to(site_url('proformas'))
-                ->with('errors', ['demande' => 'Des proformas ont déjà été générés pour cette demande.']);
+                ->with('errors', ['demande' => 'Des proformas sont déjà en consultation pour cette demande.']);
         }
 
         return $this->render('proformas/create', [
@@ -64,6 +66,7 @@ class ProformaController extends BaseController
             'lignes' => $model->getDemandeLines($demandeId),
             'fournisseurs' => $model->getFournisseurs(),
             'nombreFournisseurs' => (int) config('Proforma')->nombreFournisseurs,
+            'success' => session()->getFlashdata('success'),
             'errors' => session()->getFlashdata('errors') ?? [],
         ]);
     }
@@ -116,6 +119,8 @@ class ProformaController extends BaseController
         return $this->render('proformas/show', [
             'title' => 'Proforma',
             'isFournisseur' => $isFournisseur,
+            'canDecide' => $this->isDg(),
+            'etatCree' => ProformaModel::ETAT_CREE,
             'proforma' => $proforma,
             'lignes' => $model->getLinesForProforma($id),
             'success' => session()->getFlashdata('success'),
@@ -136,6 +141,11 @@ class ProformaController extends BaseController
             return $this->forbidden();
         }
 
+        if (($proforma['etat'] ?? '') !== ProformaModel::ETAT_CREE) {
+            return redirect()->to(site_url('proformas/' . $id))
+                ->with('errors', ['proforma' => 'Cette consultation est clôturée : le proforma n’est plus modifiable.']);
+        }
+
         return $this->render('proformas/fill', [
             'title' => 'Rendre le proforma',
             'proforma' => $proforma,
@@ -152,9 +162,15 @@ class ProformaController extends BaseController
 
         $model = new ProformaModel();
         $userId = (int) session()->get('user_id');
+        $proforma = $model->findForUser($id, $userId, true);
 
-        if ($model->findForUser($id, $userId, true) === null) {
+        if ($proforma === null) {
             return $this->forbidden();
+        }
+
+        if (($proforma['etat'] ?? '') !== ProformaModel::ETAT_CREE) {
+            return redirect()->to(site_url('proformas/' . $id))
+                ->with('errors', ['proforma' => 'Cette consultation est clôturée : le proforma n’est plus modifiable.']);
         }
 
         $saved = $model->submitProforma($id, $userId, [
@@ -174,9 +190,91 @@ class ProformaController extends BaseController
             ->with('success', 'Votre proforma a bien été rendu à l’entreprise.');
     }
 
+    public function compare(int $demandeId): string|ResponseInterface
+    {
+        if (! $this->isDg()) {
+            return $this->forbidden();
+        }
+
+        $model = new ProformaModel();
+        $comparison = $model->compareProformas($demandeId);
+
+        if ($comparison === null) {
+            return $this->response->setStatusCode(404)->setBody('Demande introuvable.');
+        }
+
+        return $this->render('proformas/compare', [
+            'title' => 'Comparaison des offres',
+            'comparison' => $comparison,
+            'success' => session()->getFlashdata('success'),
+            'errors' => session()->getFlashdata('errors') ?? [],
+        ]);
+    }
+
+    public function approve(int $demandeId): ResponseInterface
+    {
+        return $this->decide($demandeId, 'approuver');
+    }
+
+    public function reject(int $demandeId): ResponseInterface
+    {
+        return $this->decide($demandeId, 'refuser');
+    }
+
+    public function relaunch(int $demandeId): ResponseInterface
+    {
+        if (! $this->isDg()) {
+            return $this->forbidden();
+        }
+
+        $model = new ProformaModel();
+
+        if (! $model->relaunchConsultation($demandeId)) {
+            return redirect()->to(site_url('proformas/comparer/' . $demandeId))
+                ->with('errors', $model->getErrors());
+        }
+
+        return redirect()->to(site_url('proformas/generer/' . $demandeId))
+            ->with('success', 'La consultation a été relancée. Sélectionnez de nouveaux fournisseurs.');
+    }
+
+    private function decide(int $demandeId, string $decision): ResponseInterface
+    {
+        if (! $this->isDg()) {
+            return $this->forbidden();
+        }
+
+        $proformaId = filter_var($this->request->getPost('id_proforma'), FILTER_VALIDATE_INT);
+
+        if ($proformaId === false || $proformaId < 1) {
+            return redirect()->to(site_url('proformas/comparer/' . $demandeId))
+                ->with('errors', ['decision' => 'Le proforma sélectionné est invalide.']);
+        }
+
+        $model = new ProformaModel();
+
+        if (! $model->decideProforma($demandeId, (int) $proformaId, $decision)) {
+            return redirect()->to(site_url('proformas/comparer/' . $demandeId))
+                ->with('errors', $model->getErrors());
+        }
+
+        $message = $decision === 'approuver'
+            ? 'Le proforma sélectionné a été approuvé et clôturé. Les autres offres ont été annulées.'
+            : 'Le proforma sélectionné a été refusé. La demande d’achat a été annulée.';
+
+        return redirect()->to(site_url('proformas/comparer/' . $demandeId))
+            ->with('success', $message);
+    }
+
     private function isEntreprise(): bool
     {
         return strcasecmp((string) session()->get('user_type'), 'Entreprise') === 0;
+    }
+
+    private function isDg(): bool
+    {
+        return $this->isEntreprise()
+            && strtolower((string) session()->get('user_role')) === 'dg';
     }
 
     private function isFournisseur(): bool

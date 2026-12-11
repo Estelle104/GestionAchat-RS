@@ -881,6 +881,108 @@ button {
     font-size: 18px;
 }
 
+.compare-table td {
+    vertical-align: middle;
+}
+
+.compare-best {
+    background: #f1f8f3;
+}
+
+.compare-rank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.compare-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+.score-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 105px;
+}
+
+.score-cell > span {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.score-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: #e9efe9;
+    overflow: hidden;
+}
+
+.score-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--primary);
+}
+
+.compare-total {
+    color: var(--primary);
+    white-space: nowrap;
+}
+
+.compare-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.compare-action-buttons {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.compare-action-buttons form {
+    display: contents;
+}
+
+.compare-decision .detail-grid {
+    margin-top: 12px;
+}
+
+.compare-decision .form-actions {
+    margin-top: 14px;
+}
+
+.compare-decision-approved {
+    border-left: 4px solid var(--primary);
+}
+
+.compare-decision-refused {
+    border-left: 4px solid #a52c2c;
+}
+
 /* =========================================
    7. CONNEXION
 ========================================= */

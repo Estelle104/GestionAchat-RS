@@ -10,6 +10,9 @@
     <a class="button button-secondary" href="<?= site_url('proformas') ?>">Retour aux proformas</a>
 </div>
 
+<?php if (! empty($success)): ?>
+    <div class="notice notice-success" role="status"><?= esc($success) ?></div>
+<?php endif; ?>
 <?php foreach (($errors ?? []) as $error): ?>
     <div class="notice notice-error" role="alert"><?= esc($error) ?></div>
 <?php endforeach; ?>
