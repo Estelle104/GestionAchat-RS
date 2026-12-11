@@ -901,6 +901,258 @@ button {
 }
 
 /* =========================================
+   6 bis. PROFORMAS
+========================================= */
+
+.proforma-section {
+    margin-bottom: 18px;
+}
+
+.proforma-suppliers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+.proforma-supplier {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fcfdfc;
+    cursor: pointer;
+}
+
+.proforma-supplier:hover {
+    border-color: var(--primary);
+}
+
+.proforma-supplier input {
+    margin-top: 3px;
+    accent-color: var(--primary);
+}
+
+.proforma-supplier span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.proforma-supplier strong {
+    font-size: 13px;
+}
+
+.proforma-supplier small {
+    color: var(--text-secondary);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.data-table input[type="number"] {
+    width: 130px;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--white);
+    color: var(--text);
+    font: inherit;
+}
+
+.data-table input[type="number"]:focus {
+    outline: 2px solid var(--primary-light);
+    border-color: var(--primary);
+}
+
+.proforma-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.proforma-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.proforma-total strong {
+    color: var(--primary);
+    font-size: 18px;
+}
+
+.heading-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.filter-bar {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border);
+    background: #fbfcfb;
+}
+
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 150px;
+}
+
+.filter-search {
+    flex: 1 1 260px;
+}
+
+.filter-field label {
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.filter-field input {
+    min-height: 40px;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--white);
+    color: var(--text);
+    font: inherit;
+}
+
+.filter-field input:focus {
+    outline: 2px solid var(--primary-light);
+    border-color: var(--primary);
+}
+
+.filter-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.table-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    white-space: nowrap;
+}
+
+.compare-table td {
+    vertical-align: middle;
+}
+
+.compare-best {
+    background: #f1f8f3;
+}
+
+.compare-rank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.compare-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+.score-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 105px;
+}
+
+.score-cell > span {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.score-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: #e9efe9;
+    overflow: hidden;
+}
+
+.score-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--primary);
+}
+
+.compare-total {
+    color: var(--primary);
+    white-space: nowrap;
+}
+
+.compare-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.compare-action-buttons {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.compare-action-buttons form {
+    display: contents;
+}
+
+.compare-decision .detail-grid {
+    margin-top: 12px;
+}
+
+.compare-decision .form-actions {
+    margin-top: 14px;
+}
+
+.compare-decision-approved {
+    border-left: 4px solid var(--primary);
+}
+
+.compare-decision-refused {
+    border-left: 4px solid #a52c2c;
+}
+
+/* =========================================
    7. CONNEXION
 ========================================= */
 
@@ -1093,6 +1345,33 @@ button {
 
     .demandes-heading .button {
         align-self: flex-start;
+    }
+
+    .heading-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .heading-actions .button {
+        align-self: flex-start;
+    }
+
+    .filter-bar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .filter-field,
+    .filter-search {
+        flex: 1 1 100%;
+    }
+
+    .filter-actions {
+        margin-left: 0;
+    }
+
+    .filter-actions .button {
+        flex: 1 1 auto;
     }
 
     .form-grid,

@@ -33,6 +33,23 @@ $routes->group('demandes', ['filter' => ['auth', 'roles:Manager']], static funct
     $routes->post('(:num)/annuler', 'DemandeAchatController::cancel/$1');
 });
 
+$routes->group('proformas', ['filter' => ['auth']], static function ($routes): void {
+    $routes->get('/', 'ProformaController::index');
+    $routes->get('generer/(:num)', 'ProformaController::create/$1');
+    $routes->post('generer/(:num)', 'ProformaController::store/$1');
+    $routes->get('demande/(:num)', 'ProformaController::demande/$1');
+    $routes->get('(:num)/remplir', 'ProformaController::fill/$1');
+    $routes->post('(:num)/remplir', 'ProformaController::submit/$1');
+    $routes->get('(:num)', 'ProformaController::show/$1');
+});
+
+$routes->group('proformas', ['filter' => ['auth', 'roles:DG']], static function ($routes): void {
+    $routes->get('comparer/(:num)', 'ProformaController::compare/$1');
+    $routes->post('comparer/(:num)/approuver', 'ProformaController::approve/$1');
+    $routes->post('comparer/(:num)/refuser', 'ProformaController::reject/$1');
+    $routes->post('comparer/(:num)/relancer', 'ProformaController::relaunch/$1');
+});
+
 $routes->group('commandes', ['filter' => ['auth', 'roles:Finance']], static function ($routes): void {
     $routes->get('/', 'BonCommandeController::index');
     $routes->post('creer', 'BonCommandeController::create');

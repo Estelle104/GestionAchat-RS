@@ -19,7 +19,7 @@ class ProformatModelBDC extends Model
             ->join('utilisateurs u', 'u.id = p.id_fournisseur')
             ->join('demandes d', 'd.id = p.id_demande')
             ->join('etat_global e', 'e.id = p.id_etat')
-            ->where('LOWER(e.libelle)', 'approuvé')
+            ->whereIn('e.libelle', [ProformaModel::ETAT_CLOTURE, ProformaModel::ETAT_APPROUVE])
             ->where("EXISTS (
                 SELECT 1 FROM validations_demandes v
                 JOIN type_validations tv ON tv.id = v.id_type_validation
@@ -43,7 +43,7 @@ class ProformatModelBDC extends Model
             ->join('demandes d', 'd.id = p.id_demande')
             ->join('etat_global e', 'e.id = p.id_etat')
             ->where('p.id', $id)
-            ->where('LOWER(e.libelle)', 'approuvé')
+            ->whereIn('e.libelle', [ProformaModel::ETAT_CLOTURE, ProformaModel::ETAT_APPROUVE])
             ->where("EXISTS (
                 SELECT 1 FROM validations_demandes v
                 JOIN type_validations tv ON tv.id = v.id_type_validation

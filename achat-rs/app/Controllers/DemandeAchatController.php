@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\DemandeAchatModel;
 use App\Models\ProduitModel;
+use App\Models\ProformaModel;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class DemandeAchatController extends BaseController
@@ -207,6 +208,10 @@ class DemandeAchatController extends BaseController
             return $this->response->setStatusCode(404)->setBody('Demande introuvable.');
         }
 
+        $proformaModel = new ProformaModel();
+        $proformaCount = $proformaModel->countForDemande($id);
+        $proformaActiveCount = $proformaModel->countActiveForDemande($id);
+        $proformaSelection = $proformaModel->hasSelectionForDemande($id);
         $peutValider = $validationResponsible
             && $demande['etat'] === 'Créé'
             && ! $model->hasValidationForType($id, (string) session()->get('user_role'));
@@ -216,6 +221,11 @@ class DemandeAchatController extends BaseController
             'demande' => $demande,
             'lignes' => $model->getLinesForDemande($id),
             'peutModifier' => $manager && $model->isEditableStatus($demande['etat']),
+            'peutGenererProforma' => $demande['etat'] === ProformaModel::ETAT_CLOTURE
+                && $proformaActiveCount === 0
+                && ! $proformaSelection,
+            'proformaCount' => $proformaCount,
+            'proformaSelection' => $proformaSelection,
             'peutValider' => $peutValider,
             'estResponsableValidation' => $validationResponsible,
             'success' => session()->getFlashdata('success'),

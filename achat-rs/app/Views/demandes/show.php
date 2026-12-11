@@ -64,6 +64,24 @@
         </table>
     </div>
 
+    <?php if (! empty($peutGenererProforma)): ?>
+        <div class="form-actions">
+            <a class="button button-primary" href="<?= site_url('proformas/generer/' . $demande['id']) ?>">
+                Générer les proformas
+            </a>
+        </div>
+    <?php elseif (! empty($proformaSelection)): ?>
+        <div class="card-body form-note">
+            Une offre a été sélectionnée par le DG pour cette demande
+            (<a class="table-link" href="<?= site_url('proformas') ?>">consulter les proformas</a>).
+        </div>
+    <?php elseif (! empty($proformaCount)): ?>
+        <div class="card-body form-note">
+            Les proformas de cette demande ont déjà été générés
+            (<a class="table-link" href="<?= site_url('proformas') ?>">consulter les proformas</a>).
+        </div>
+    <?php endif; ?>
+
     <?php if ($peutModifier): ?>
         <div class="form-actions">
             <a class="button button-secondary" href="<?= site_url('demandes/' . $demande['id'] . '/modifier') ?>">Modifier</a>
