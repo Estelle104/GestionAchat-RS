@@ -7,7 +7,9 @@
         <h2><?= esc($demande['libelle']) ?></h2>
         <p>Détail de la demande n°<?= esc($demande['id']) ?></p>
     </div>
-    <a class="button button-secondary" href="<?= site_url('demandes') ?>">Retour à mes demandes</a>
+    <a class="button button-secondary" href="<?= site_url('demandes') ?>">
+        <?= ($estResponsableValidation ?? false) ? 'Retour aux demandes à traiter' : 'Retour à mes demandes' ?>
+    </a>
 </div>
 
 <?php if (! empty($success)): ?>
@@ -20,12 +22,31 @@
 <section class="content-card">
     <div class="card-header"><h3>Informations principales</h3></div>
     <div class="card-body detail-grid">
-        <div><span class="detail-label">Demandeur</span><strong><?= esc(session()->get('user_name')) ?></strong></div>
+        <div><span class="detail-label">Demandeur</span><strong><?= esc($demande['demandeur'] ?? session()->get('user_name')) ?></strong></div>
         <div><span class="detail-label">État</span><strong><span class="status-badge"><?= esc($demande['etat']) ?></span></strong></div>
         <div><span class="detail-label">Date de création</span><strong><?= esc(date('d/m/Y H:i', strtotime($demande['date_creation']))) ?></strong></div>
         <div><span class="detail-label">Livraison souhaitée</span><strong><?= empty($demande['date_livraison']) ? 'Non précisée' : esc(date('d/m/Y', strtotime($demande['date_livraison']))) ?></strong></div>
         <div class="form-field-wide"><span class="detail-label">Description</span><p><?= nl2br(esc($demande['description'] ?? '—')) ?></p></div>
     </div>
+
+    <?php if ($peutValider ?? false): ?>
+        <div class="form-actions">
+            <button
+                class="button button-primary"
+                type="button"
+                data-validation-trigger
+                data-validation-url="<?= esc(site_url('demandes/' . $demande['id'] . '/approuver'), 'attr') ?>"
+                data-validation-decision="approve"
+            >✓ Accepter</button>
+            <button
+                class="button button-danger"
+                type="button"
+                data-validation-trigger
+                data-validation-url="<?= esc(site_url('demandes/' . $demande['id'] . '/refuser'), 'attr') ?>"
+                data-validation-decision="refuse"
+            >✕ Refuser</button>
+        </div>
+    <?php endif; ?>
 
     <div class="card-header"><h3>Produits demandés</h3></div>
     <div class="table-wrap">
@@ -71,6 +92,11 @@
             </form>
         </div>
     <?php endif; ?>
+
 </section>
+
+<?php if ($peutValider ?? false): ?>
+    <?= $this->include('demandes/partials/validation_dialog') ?>
+<?php endif; ?>
 
 <?= $this->endSection() ?>

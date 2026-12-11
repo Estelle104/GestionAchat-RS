@@ -35,6 +35,69 @@ class ReceptionModel extends Model
         return $state === null ? null : (int) $state['id'];
     }
 
+    /** @return array{reception: array<string, mixed>, receptions: list<array<string,mixed>>}|null */
+    public function getReceptionSheetByDelivery(int $livraisonId): ?array
+    {
+        $reception = $this->db->table('receptions')
+            ->select('receptions.id, receptions.date_reception, etat_global.libelle AS etat, livraisons.id AS id_livraison, livraisons.libelle AS livraison, livraisons.date_livraison, bons_commandes.libelle AS bon_commande')
+            ->join('livraisons', 'livraisons.id = receptions.id_livraison')
+            ->join('bons_commandes', 'bons_commandes.id = livraisons.id_bon_commande')
+            ->join('etat_global', 'etat_global.id = receptions.id_etat')
+            ->where('receptions.id_livraison', $livraisonId)
+            ->orderBy('receptions.id', 'DESC')
+            ->get()
+            ->getRowArray();
+
+        if ($reception === null) {
+            return null;
+        }
+
+        $lignes = $this->db->table('receptions_filles')
+            ->select('receptions_filles.id, receptions_filles.quantite_recu, receptions.id AS reception_id, receptions.date_reception, receptions.id_etat AS reception_etat_id, livraisons_filles.id AS livraison_fille_id, livraisons_filles.qte AS qte_livree, produits.libelle AS produit')
+            ->join('receptions', 'receptions.id = receptions_filles.id_reception')
+            ->join('livraisons_filles', 'livraisons_filles.id = receptions_filles.id_livraison_fille')
+            ->join('bons_commandes_filles', 'bons_commandes_filles.id = livraisons_filles.id_bon_commande_fille')
+            ->join('proformas_filles', 'proformas_filles.id = bons_commandes_filles.id_proforma_fille')
+            ->join('demandes_filles', 'demandes_filles.id = proformas_filles.id_demande_fille')
+            ->join('produits', 'produits.id = demandes_filles.id_produit')
+            ->where('receptions.id_livraison', $livraisonId)
+            ->orderBy('receptions.id')
+            ->orderBy('receptions_filles.id')
+            ->get()
+            ->getResultArray();
+
+        $alreadyReceived = [];
+        foreach ($lignes as &$ligne) {
+            $deliveryLineId = (int) $ligne['livraison_fille_id'];
+            $ligne['qte_avant_reception'] = max(0, (float) $ligne['qte_livree'] - ($alreadyReceived[$deliveryLineId] ?? 0));
+            $alreadyReceived[$deliveryLineId] = ($alreadyReceived[$deliveryLineId] ?? 0) + (float) $ligne['quantite_recu'];
+            $ligne['details'] = $this->db->table('receptions_filles_details')
+                ->select('receptions_filles_details.quantite, etat_global.libelle AS etat, anomalies.libelle AS anomalie')
+                ->join('etat_global', 'etat_global.id = receptions_filles_details.id_etat')
+                ->join('anomalies', 'anomalies.id = receptions_filles_details.id_anomalie', 'left')
+                ->where('receptions_filles_details.id_reception_fille', (int) $ligne['id'])
+                ->orderBy('receptions_filles_details.id')
+                ->get()
+                ->getResultArray();
+        }
+        unset($ligne);
+
+        $receptions = [];
+        foreach ($lignes as $ligne) {
+            $receptionId = (int) $ligne['reception_id'];
+            if (! isset($receptions[$receptionId])) {
+                $receptions[$receptionId] = [
+                    'id' => $receptionId,
+                    'date_reception' => $ligne['date_reception'],
+                    'lignes' => [],
+                ];
+            }
+            $receptions[$receptionId]['lignes'][] = $ligne;
+        }
+
+        return ['reception' => $reception, 'receptions' => array_values($receptions)];
+    }
+
     /**
      * Create a closed reception, its discrepancy details, and stock entries atomically.
      *
@@ -69,6 +132,7 @@ class ReceptionModel extends Model
             $idQuarantaine = $this->getStateId('Quarantaine');
             $idRefuse = $this->getStateId('Refusé');
             $idAnomalieManquante = (new AnomalieModel())->getIdByLabel('Produit manquant');
+            $idRetourCree = $this->getStateId('Créé');
             $idMouvementEntree = $db->table('types_mouvements')
                 ->select('id')->where('LOWER(libelle) = ' . $db->escape('entrée'), null, false)
                 ->get()->getRowArray();
@@ -130,6 +194,20 @@ class ReceptionModel extends Model
                 return $this->rollbackWithError('La réception n’a pas pu être enregistrée.');
             }
 
+            $hasReturn = false;
+            foreach ($validated as $item) {
+                foreach ($item['details'] as $detail) {
+                    if ($detail['a_retour']) { $hasReturn = true; break 2; }
+                }
+            }
+            $returnId = null;
+            if ($hasReturn) {
+                if ($idRetourCree === null) return $this->rollbackWithError('L’état « Créé » doit être configuré pour enregistrer un retour.');
+                $db->table('retours')->insert(['id_reception' => $receptionId, 'id_etat' => $idRetourCree, 'date_retour' => date('Y-m-d H:i:s')]);
+                $returnId = (int) $db->insertID();
+                if ($returnId < 1) return $this->rollbackWithError('Le retour n’a pas pu être créé.');
+            }
+
             foreach ($validated as $item) {
                 $line = $item['line'];
                 $db->table('receptions_filles')->insert([
@@ -152,6 +230,15 @@ class ReceptionModel extends Model
                     $detailId = (int) $db->insertID();
                     if ($detailId < 1) {
                         return $this->rollbackWithError('Un détail de réception n’a pas pu être enregistré.');
+                    }
+
+                    if ($detail['a_retour']) {
+                        $db->table('retours_filles')->insert([
+                            'id_retour' => $returnId,
+                            'id_reception_fille_details' => $detailId,
+                            'qte_retour' => $detail['quantite'],
+                        ]);
+                        continue;
                     }
 
                     $this->addStockAndMovement(
@@ -190,7 +277,7 @@ class ReceptionModel extends Model
         }
     }
 
-    /** @return list<array{quantite: float, id_etat: int, id_anomalie: int|null}>|false */
+    /** @return list<array{quantite: float, id_etat: int, id_anomalie: int|null, a_retour: bool}>|false */
     private function validateDetails(mixed $rawDetails, float $received, int $availableId, int $quarantineId, int $missingAnomalyId): array|false
     {
         if (! is_array($rawDetails)) {
@@ -200,12 +287,13 @@ class ReceptionModel extends Model
         $quantities = $rawDetails['quantite'] ?? [];
         $states = $rawDetails['id_etat'] ?? [];
         $anomalies = $rawDetails['id_anomalie'] ?? [];
+        $returns = $rawDetails['retour'] ?? [];
         if (! is_array($quantities) || ! is_array($states) || ! is_array($anomalies)) {
             return false;
         }
 
         if ($received === 0.0) {
-            foreach (array_unique(array_merge(array_values($quantities), array_values($states), array_values($anomalies))) as $value) {
+            foreach (array_unique(array_merge(array_values($quantities), array_values($states), array_values($anomalies), array_values($returns))) as $value) {
                 if (is_scalar($value) && trim((string) $value) !== '') {
                     return false;
                 }
@@ -237,7 +325,11 @@ class ReceptionModel extends Model
                 return false;
             }
 
-            $details[] = ['quantite' => $quantity, 'id_etat' => $stateId, 'id_anomalie' => $anomalyId];
+            $isReturn = ! empty($returns[$index]);
+            if ($isReturn && $anomalyId === null) {
+                return false;
+            }
+            $details[] = ['quantite' => $quantity, 'id_etat' => $stateId, 'id_anomalie' => $anomalyId, 'a_retour' => $isReturn];
             $total += $quantity;
         }
 

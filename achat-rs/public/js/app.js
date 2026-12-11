@@ -23,6 +23,50 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    const validationDialog = document.querySelector('[data-validation-dialog]');
+    const validationForm = validationDialog?.querySelector('[data-validation-form]');
+    const validationComment = validationDialog?.querySelector('[name="commentaire"]');
+
+    document.querySelectorAll('[data-validation-trigger]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            if (!(validationDialog instanceof HTMLDialogElement) || !validationForm) {
+                return;
+            }
+
+            const decision = button.dataset.validationDecision;
+            const isApproval = decision === 'approve';
+            const title = validationDialog.querySelector('[data-validation-title]');
+            const submit = validationDialog.querySelector('[data-validation-submit]');
+            const actionUrl = button.dataset.validationUrl;
+
+            if (!actionUrl) {
+                return;
+            }
+
+            validationForm.action = actionUrl;
+            if (title) {
+                title.textContent = isApproval ? 'Accepter la demande' : 'Refuser la demande';
+            }
+            if (submit) {
+                submit.textContent = isApproval ? 'Accepter et envoyer' : 'Refuser et envoyer';
+            }
+            if (validationComment instanceof HTMLTextAreaElement) {
+                validationComment.value = '';
+            }
+
+            validationDialog.showModal();
+            validationComment?.focus();
+        });
+    });
+
+    validationDialog?.querySelectorAll('[data-validation-close]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            if (validationDialog instanceof HTMLDialogElement) {
+                validationDialog.close();
+            }
+        });
+    });
+
     const form = document.querySelector('[data-demande-form]');
     if (!form) {
         return;

@@ -8,7 +8,20 @@ $routes->get('login', 'AuthController::index');
 $routes->post('login', 'AuthController::authenticate');
 $routes->post('logout', 'AuthController::logout');
 $routes->get('dashboard', 'DashboardController::index' , ['filter' => ['auth']]);
+$routes->get('stocks', 'Home::stock', ['filter' => ['auth']]);
 
+$routes->group('demandes', ['filter' => 'auth'], static function ($routes): void {
+    $routes->get('/', 'DemandeAchatController::index', ['filter' => 'role:manager,stock,finance,dg']);
+    $routes->get('nouvelle', 'DemandeAchatController::create', ['filter' => 'role:manager']);
+    $routes->post('previsualiser', 'DemandeAchatController::preview', ['filter' => 'role:manager']);
+    $routes->post('reviser', 'DemandeAchatController::revise', ['filter' => 'role:manager']);
+    $routes->post('confirmer', 'DemandeAchatController::confirm', ['filter' => 'role:manager']);
+    $routes->get('(:num)', 'DemandeAchatController::show/$1', ['filter' => 'role:manager,stock,finance,dg']);
+    $routes->get('(:num)/modifier', 'DemandeAchatController::edit/$1', ['filter' => 'role:manager']);
+    $routes->post('(:num)/annuler', 'DemandeAchatController::cancel/$1', ['filter' => 'role:manager']);
+    $routes->post('(:num)/approuver', 'DemandeAchatController::approve/$1', ['filter' => 'role:stock,finance,dg']);
+    $routes->post('(:num)/refuser', 'DemandeAchatController::refuse/$1', ['filter' => 'role:stock,finance,dg']);
+});
 $routes->group('demandes', ['filter' => ['auth', 'roles:Manager']], static function ($routes): void {
     $routes->get('/', 'DemandeAchatController::index');
     $routes->get('nouvelle', 'DemandeAchatController::create');
@@ -47,5 +60,7 @@ $routes->group('receptions', ['filter' => ['auth', 'roles:Stock']], static funct
     $routes->get('/', 'ReceptionController::index');
     $routes->get('nouvelle/(:num)', 'ReceptionController::create/$1');
     $routes->post('enregistrer', 'ReceptionController::store');
+    $routes->get('fiche/(:num)', 'ReceptionController::fiche/$1');
+    $routes->post('retours/(:num)/valider', 'ReceptionController::validateReturn/$1');
 });
 

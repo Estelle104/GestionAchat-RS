@@ -6,6 +6,7 @@ use App\Models\AnomalieModel;
 use App\Models\LivraisonModel;
 use App\Models\LivraisonFilleModel;
 use App\Models\ReceptionModel;
+use App\Models\RetourModel;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class ReceptionController extends BaseController
@@ -15,14 +16,17 @@ class ReceptionController extends BaseController
 
         $livraisonModel = new LivraisonModel();
         $livraisonFilleModel = new LivraisonFilleModel();
+        $receptionModel = new ReceptionModel();
         $livraisons = [];
         foreach ($livraisonModel->getLivraisonsForReception() as $livraison) {
             $remainingLines = array_filter(
                 $livraisonFilleModel->getLines((int) $livraison['id']),
                 static fn (array $line): bool => (float) $line['qte_restante'] > 0,
             );
-            if ($remainingLines !== []) {
+            $fiche = $receptionModel->getReceptionSheetByDelivery((int) $livraison['id']);
+            if ($remainingLines !== [] || $fiche !== null) {
                 $livraison['nombre_lignes_restantes'] = count($remainingLines);
+                $livraison['a_reception'] = $fiche !== null;
                 $livraisons[] = $livraison;
             }
         }
@@ -106,6 +110,38 @@ class ReceptionController extends BaseController
 
         return redirect()->to(site_url('receptions'))
             ->with('success', 'La réception n°' . $receptionId . ' a été enregistrée et clôturée. Les stocks et mouvements entrants ont été mis à jour.');
+    }
+
+    public function fiche(int $livraisonId): string|ResponseInterface
+    {
+ 
+
+        $fiche = (new ReceptionModel())->getReceptionSheetByDelivery($livraisonId);
+        if ($fiche === null) {
+            return $this->response->setStatusCode(404)->setBody('Aucune réception trouvée pour ce bon de livraison.');
+        }
+
+        $retourModel = new RetourModel();
+        $retours = $retourModel->getForDelivery($livraisonId);
+        foreach ($retours as &$retour) {
+            $retour['fiche'] = $retourModel->getReturnSheet((int) $retour['id']);
+        }
+        unset($retour);
+
+        return $this->render('reception/fiche', [
+            'title' => 'Fiche de réception',
+            'reception' => $fiche['reception'],
+            'receptions' => $fiche['receptions'],
+            'retours' => $retours,
+        ]);
+    }
+
+    public function validateReturn(int $retourId): ResponseInterface
+    {
+        
+        $model = new RetourModel();
+        if (! $model->validateReturn($retourId)) return redirect()->back()->with('errors', $model->getErrors());
+        return redirect()->back()->with('success', 'Le retour n°' . $retourId . ' a été validé et le stock a été mis à jour.');
     }
 
     private function isManager(): bool
