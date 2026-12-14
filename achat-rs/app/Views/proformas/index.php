@@ -15,6 +15,9 @@ $hasFilters = ($filters['q'] ?? '') !== ''
             ? 'Consultez les proformas qui vous ont été envoyés.'
             : 'Sélectionnez une demande pour consulter les proformas qui y sont rattachés.' ?></p>
     </div>
+    <?php if (! empty($canDecide)): ?>
+        <a class="button button-secondary" href="<?= site_url('proformas/configuration') ?>">Configuration</a>
+    <?php endif; ?>
 </div>
 
 <?php if (! empty($success)): ?>

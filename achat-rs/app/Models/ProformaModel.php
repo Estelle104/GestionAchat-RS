@@ -364,8 +364,6 @@ class ProformaModel extends Model
         $dateBesoin = $demande['date_livraison'] ?: null;
 
         $offres = [];
-        $exclues = [];
-        $nonRendus = [];
         $historique = [];
         $selection = null;
 
@@ -376,7 +374,7 @@ class ProformaModel extends Model
                 'libelle' => $proforma['libelle'],
                 'fournisseur' => $proforma['fournisseur'],
                 'fournisseur_email' => $proforma['fournisseur_email'] ?? null,
-                'montant_total' => (float) ($proforma['montant_total'] ?? 0),
+                'montant_total' => $proforma['montant_total'] === null ? null : (float) $proforma['montant_total'],
                 'prix_livraison' => (float) ($proforma['prix_livraison'] ?? 0),
                 'date_livraison' => $proforma['date_livraison'],
                 'date_echeance_paiement' => $proforma['date_echeance_paiement'],
@@ -401,30 +399,30 @@ class ProformaModel extends Model
             }
 
             if (empty($proforma['date_livraison'])) {
-                $nonRendus[] = $row;
+                $row['rendu'] = false;
+                $row['motif'] = 'Proforma non rendu.';
+                $offres[] = $row;
                 continue;
             }
 
-            if ($dateBesoin !== null && $proforma['date_livraison'] > $dateBesoin) {
-                $row['motif'] = 'Date de livraison postérieure à la date de besoin.';
-                $exclues[] = $row;
-                continue;
-            }
-
+            $row['rendu'] = true;
             $offres[] = $row;
         }
 
-        if ($offres !== []) {
-            $prix = array_map(static fn (array $offre): float => (float) $offre['montant_total'], $offres);
+        $rendus = array_values(array_filter($offres, static fn (array $o): bool => ! empty($o['rendu'])));
+        $nonRendusList = array_values(array_filter($offres, static fn (array $o): bool => empty($o['rendu'])));
+
+        if ($rendus !== []) {
+            $prix = array_map(static fn (array $offre): float => (float) $offre['montant_total'], $rendus);
             $livraisons = array_map(
                 static fn (array $offre): int => (int) strtotime((string) $offre['date_livraison']),
-                $offres,
+                $rendus,
             );
             $paiements = array_map(
                 static fn (array $offre): ?int => empty($offre['date_echeance_paiement'])
                     ? null
                     : (int) strtotime((string) $offre['date_echeance_paiement']),
-                $offres,
+                $rendus,
             );
 
             $minPrix = min($prix);
@@ -435,7 +433,7 @@ class ProformaModel extends Model
             $minPaiement = $paiementsRenseignes === [] ? null : min($paiementsRenseignes);
             $maxPaiement = $paiementsRenseignes === [] ? null : max($paiementsRenseignes);
 
-            foreach ($offres as $index => &$offre) {
+            foreach ($rendus as $index => &$offre) {
                 $offre['score_prix'] = $maxPrix == $minPrix
                     ? 1.0
                     : ($maxPrix - $prix[$index]) / ($maxPrix - $minPrix);
@@ -465,7 +463,7 @@ class ProformaModel extends Model
             }
             unset($offre);
 
-            usort($offres, static function (array $a, array $b): int {
+            usort($rendus, static function (array $a, array $b): int {
                 $comparison = $b['score_global'] <=> $a['score_global'];
                 if ($comparison !== 0) {
                     return $comparison;
@@ -492,25 +490,40 @@ class ProformaModel extends Model
                 return $a['id'] <=> $b['id'];
             });
 
-            foreach ($offres as $index => &$offre) {
+            foreach ($rendus as $index => &$offre) {
                 $offre['rang'] = $index + 1;
                 $offre['recommande'] = $index === 0;
             }
             unset($offre);
         }
 
+        foreach ($nonRendusList as &$offre) {
+            $offre['score_prix'] = null;
+            $offre['score_delai'] = null;
+            $offre['score_paiement'] = null;
+            $offre['score_global'] = null;
+            $offre['rang'] = null;
+            $offre['recommande'] = false;
+            $offre['meilleur_prix'] = false;
+            $offre['meilleure_livraison'] = false;
+            $offre['meilleur_paiement'] = false;
+        }
+        unset($offre);
+
+        $offres = array_merge($rendus, $nonRendusList);
+
         return [
             'demande' => $demande,
             'poids' => $poids,
             'date_besoin' => $dateBesoin,
             'offres' => $offres,
-            'exclues' => $exclues,
-            'non_rendus' => $nonRendus,
+            'exclues' => [],
+            'non_rendus' => $nonRendusList,
             'historique' => $historique,
             'selection' => $selection,
             'deja_decide' => $selection !== null,
-            'recommande' => $offres[0] ?? null,
-            'peut_relancer' => $selection === null && $offres === [] && ($nonRendus !== [] || $exclues !== []),
+            'recommande' => $rendus[0] ?? null,
+            'peut_relancer' => false,
         ];
     }
 
@@ -519,11 +532,11 @@ class ProformaModel extends Model
      */
     private function normalizedWeights(): array
     {
-        $config = config('Proforma');
+        $poidsConfigures = (new ProformaConfigModel())->getWeights();
         $poids = [
-            'prix' => max(0.0, (float) ($config->poidsPrix ?? 0.5)),
-            'delai' => max(0.0, (float) ($config->poidsDelai ?? 0.3)),
-            'paiement' => max(0.0, (float) ($config->poidsPaiement ?? 0.2)),
+            'prix' => max(0.0, (float) ($poidsConfigures['prix'] ?? 0)),
+            'delai' => max(0.0, (float) ($poidsConfigures['delai'] ?? 0)),
+            'paiement' => max(0.0, (float) ($poidsConfigures['paiement'] ?? 0)),
         ];
 
         $total = array_sum($poids);
@@ -593,16 +606,17 @@ class ProformaModel extends Model
                 return false;
             }
 
-            $recommande = $comparison['recommande'];
-            if ($recommande === null) {
+            $offres = $comparison['offres'];
+            if ($offres === []) {
                 $this->db->transRollback();
-                $this->errors['comparaison'] = 'Aucune offre compatible avec la date de besoin ne peut être retenue.';
+                $this->errors['comparaison'] = 'Aucun proforma actif ne peut être sélectionné pour cette demande.';
                 return false;
             }
 
-            if ((int) $recommande['id'] !== $proformaId) {
+            $offreIds = array_map(static fn (array $offre): int => (int) $offre['id'], $offres);
+            if (! in_array($proformaId, $offreIds, true)) {
                 $this->db->transRollback();
-                $this->errors['decision'] = 'Le proforma choisi ne correspond pas à la meilleure offre calculée.';
+                $this->errors['decision'] = 'Le proforma choisi ne fait pas partie des proformas de cette demande.';
                 return false;
             }
 
@@ -693,7 +707,7 @@ class ProformaModel extends Model
 
             if ($comparison['offres'] !== []) {
                 $this->db->transRollback();
-                $this->errors['relance'] = 'Des offres compatibles existent : la relance n’est pas nécessaire.';
+                $this->errors['relance'] = 'Des proformas actifs existent : la relance n’est pas nécessaire.';
                 return false;
             }
 
