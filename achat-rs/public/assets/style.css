@@ -179,6 +179,34 @@ button {
     font-weight: bold;
 }
 .menu-badge { margin-left:auto; min-width:21px; height:21px; padding:0 6px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; background:#d92d20; color:#fff; font-size:11px; font-weight:700; line-height:1; }
+.delivery-create-card { max-width:960px; overflow:hidden; border:1px solid #dfe9df; border-radius:16px; box-shadow:0 12px 32px rgba(32,72,42,.08); background:#fff; }
+.delivery-create-card form { padding:4px; }
+.delivery-form-header, .delivery-lines-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:22px; }
+.delivery-form-header { margin:-4px -4px 25px; padding:24px 26px; background:linear-gradient(120deg, #00561b, #147a38); color:#fff; }
+.delivery-form-header h3, .delivery-lines-heading h3 { margin-bottom:5px; }
+.delivery-form-header h3 { color:#fff; font-size:19px; }
+.delivery-form-header p, .delivery-lines-heading p { color:var(--text-secondary); font-size:13px; }
+.delivery-form-header p { color:rgba(255,255,255,.78); }
+.delivery-form-header .status-badge { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.24); color:#fff; }
+.delivery-create-card form > :not(.delivery-form-header) { margin-left:22px; margin-right:22px; }
+.delivery-form-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:18px; padding:18px; margin-bottom:28px; border:1px solid var(--border); border-radius:10px; background:#fbfdfb; }
+.delivery-order-summary { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:1px; margin:0 0 24px; overflow:hidden; border:1px solid var(--border); border-radius:10px; background:var(--border); }
+.delivery-order-summary > div { display:flex; flex-direction:column; gap:6px; padding:14px 16px; background:#fff; }
+.delivery-order-summary span { color:var(--text-secondary); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+.delivery-order-summary strong { color:var(--text); font-size:14px; overflow-wrap:anywhere; }
+.delivery-create-card .form-field label { color:#344b38; font-size:12px; font-weight:700; }
+.delivery-create-card .form-field input { min-height:44px; border-radius:9px; border-color:#d5e2d5; background:#fff; }
+.delivery-create-card .form-field input:hover { border-color:#a9c4ac; }
+.delivery-create-card .table-wrap { border:1px solid #e3ebe3; border-radius:11px; overflow:hidden; }
+.delivery-create-card .data-table { margin:0; }
+.delivery-create-card .data-table thead th { background:#f2f7f2; color:#46614b; font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
+.delivery-create-card .data-table tbody tr { transition:background .2s; }
+.delivery-create-card .data-table tbody tr:hover { background:#f8fbf8; }
+.delivery-lines-heading { margin-bottom:12px; }
+.delivery-lines-count, .quantity-pill { display:inline-flex; align-items:center; justify-content:center; border-radius:999px; background:var(--primary-light); color:var(--primary); font-size:12px; font-weight:700; padding:6px 10px; }
+.quantity-pill { min-width:42px; }
+.delivery-form-actions { justify-content:flex-end; margin-top:24px; padding-top:20px; border-top:1px solid var(--border); }
+@media (max-width:640px) { .delivery-create-card form > :not(.delivery-form-header) { margin-left:14px; margin-right:14px; } .delivery-form-grid, .delivery-order-summary { grid-template-columns:1fr; } .delivery-form-header, .delivery-lines-heading { align-items:flex-start; flex-direction:column; } .delivery-form-actions { align-items:stretch; } }
 
 .menu-icon {
     width: 22px;

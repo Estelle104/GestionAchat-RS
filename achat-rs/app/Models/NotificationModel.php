@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use CodeIgniter\Model;
+use App\Models\ProformatModelBDC;
+use App\Models\LivraisonModel;
 
 class NotificationModel extends Model
 {
@@ -22,6 +24,8 @@ class NotificationModel extends Model
                 ->whereNotIn('e.libelle', ['Clôturé', 'Refusé', 'Annulé'])
                 ->where('p.date_livraison IS NULL', null, false)
                 ->countAllResults();
+            // Même source que la page fournisseur : bons de commande sans livraison.
+            $notifications['livraisons'] = count((new LivraisonModel())->getOrdersForSupplier($userId));
             return $notifications;
         }
 
@@ -45,11 +49,9 @@ class NotificationModel extends Model
         }
 
         if (in_array($role, ['commerce', 'finance'], true)) {
-            $notifications['commandes'] = (int) $db->table('proformas p')
-                ->join('etat_global e', 'e.id = p.id_etat')
-                ->where('e.libelle', 'Approuvé')
-                ->where("NOT EXISTS (SELECT 1 FROM bons_commandes bc WHERE bc.id_proforma = p.id)", null, false)
-                ->countAllResults();
+            // Réutilise exactement les mêmes règles que la page Commandes :
+            // état du proforma, validation DG et absence de bon déjà créé.
+            $notifications['commandes'] = count((new ProformatModelBDC())->getApprovedForOrder());
         }
 
         if ($role === 'stock') {
