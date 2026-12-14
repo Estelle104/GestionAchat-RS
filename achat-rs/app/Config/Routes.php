@@ -34,6 +34,8 @@ $routes->group('proformas', ['filter' => ['auth']], static function ($routes): v
 });
 
 $routes->group('proformas', ['filter' => ['auth', 'roles:DG']], static function ($routes): void {
+    $routes->get('configuration', 'ProformaController::configuration');
+    $routes->post('configuration/enregistrer', 'ProformaController::saveConfiguration');
     $routes->get('comparer/(:num)', 'ProformaController::compare/$1');
     $routes->post('comparer/(:num)/approuver', 'ProformaController::approve/$1');
     $routes->post('comparer/(:num)/refuser', 'ProformaController::reject/$1');

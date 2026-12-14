@@ -22,7 +22,10 @@ $scoreBar = static function (float $score): string {
         <h2>Comparaison des offres</h2>
         <p><?= esc($comparison['demande']['libelle']) ?> — demande n°<?= esc($comparison['demande']['id']) ?></p>
     </div>
-    <a class="button button-secondary" href="<?= site_url('proformas') ?>">Retour aux proformas</a>
+    <div class="table-actions">
+        <a class="button button-secondary" href="<?= site_url('proformas/configuration') ?>">Configuration</a>
+        <a class="button button-secondary" href="<?= site_url('proformas') ?>">Retour aux proformas</a>
+    </div>
 </div>
 
 <?php if (! empty($success)): ?>
@@ -103,7 +106,7 @@ $scoreBar = static function (float $score): string {
                     <?php foreach ($comparison['historique'] as $offre): ?>
                         <tr class="<?= $offre['id'] === $selection['id'] ? 'compare-best' : '' ?>">
                             <td><strong><?= esc($offre['fournisseur']) ?></strong></td>
-                            <td><?= esc($formatMoney($offre['montant_total'])) ?></td>
+                            <td><?= $offre['montant_total'] === null ? '—' : esc($formatMoney($offre['montant_total'])) ?></td>
                             <td><?= esc($formatDate($offre['date_livraison'])) ?></td>
                             <td><?= esc($formatDate($offre['date_echeance_paiement'])) ?></td>
                             <td><span class="status-badge"><?= esc($offre['etat']) ?></span></td>
@@ -124,42 +127,28 @@ $scoreBar = static function (float $score): string {
                 Pondération : prix <?= esc(number_format($comparison['poids']['prix'] * 100, 0, ',', ' ')) ?> %,
                 délai de livraison <?= esc(number_format($comparison['poids']['delai'] * 100, 0, ',', ' ')) ?> %,
                 échéance de paiement <?= esc(number_format($comparison['poids']['paiement'] * 100, 0, ',', ' ')) ?> %.
-                Seules les offres rendues et compatibles avec la date de besoin sont prises en compte.
+                Tous les proformas de la demande sont affichés dans un seul tableau. La recommandation du système est indiquée à titre informatif : vous êtes libre de sélectionner le proforma de votre choix.
             </p>
         </div>
 
         <?php if ($comparison['offres'] === []): ?>
             <div class="card-body">
-                <div class="notice notice-error" role="alert">
-                    Aucune offre ne peut être retenue pour cette demande : aucun proforma compatible
-                    avec la date de besoin n’est disponible.
-                </div>
-
-                <?php if (! empty($comparison['peut_relancer'])): ?>
-                    <p>
-                        Vous pouvez annuler les offres en cours et relancer la consultation
-                        auprès de nouveaux fournisseurs.
-                    </p>
-                    <form action="<?= site_url('proformas/comparer/' . $comparison['demande']['id'] . '/relancer') ?>"
-                        method="post"
-                        onsubmit="return confirm('Annuler les offres en cours et relancer la consultation ?');">
-                        <?= csrf_field() ?>
-                        <button type="submit" class="button button-primary">Relancer la consultation</button>
-                    </form>
-                <?php else: ?>
-                    <p>
-                        Aucun proforma actif n’est disponible pour cette demande.
-                        <a class="table-link" href="<?= site_url('proformas/generer/' . $comparison['demande']['id']) ?>">
-                            Générer un nouveau lot de proformas
-                        </a>.
-                    </p>
-                <?php endif; ?>
+                <p>
+                    Aucun proforma actif n’est disponible pour cette demande.
+                    <a class="table-link" href="<?= site_url('proformas/generer/' . $comparison['demande']['id']) ?>">
+                        Générer un nouveau lot de proformas
+                    </a>.
+                </p>
             </div>
         <?php else: ?>
-            <div class="table-wrap">
+            <form id="proforma-decision-form" method="post"
+                action="<?= site_url('proformas/comparer/' . $comparison['demande']['id'] . '/approuver') ?>">
+                <?= csrf_field() ?>
+                <div class="table-wrap">
                 <table class="data-table compare-table">
                     <thead>
                         <tr>
+                            <th>Sélection</th>
                             <th>Rang</th>
                             <th>Fournisseur</th>
                             <th>Prix total</th>
@@ -174,7 +163,15 @@ $scoreBar = static function (float $score): string {
                     <tbody>
                         <?php foreach ($comparison['offres'] as $offre): ?>
                             <tr class="<?= ! empty($offre['recommande']) ? 'compare-best' : '' ?>">
-                                <td><span class="compare-rank"><?= esc($offre['rang']) ?></span></td>
+                                <td class="compare-select">
+                                    <input type="radio" name="id_proforma" value="<?= esc($offre['id']) ?>"
+                                        id="proforma-<?= esc($offre['id']) ?>" required
+                                        <?= ! empty($offre['recommande']) ? 'checked' : '' ?>>
+                                    <label class="sr-only" for="proforma-<?= esc($offre['id']) ?>">
+                                        Sélectionner le proforma de <?= esc($offre['fournisseur']) ?>
+                                    </label>
+                                </td>
+                                <td><span class="compare-rank"><?= esc($offre['rang'] ?? '—') ?></span></td>
                                 <td>
                                     <strong><?= esc($offre['fournisseur']) ?></strong>
                                     <?php if (! empty($offre['recommande'])): ?>
@@ -182,123 +179,60 @@ $scoreBar = static function (float $score): string {
                                     <?php endif; ?>
                                 </td>
                                 <td>
-                                    <?= esc($formatMoney($offre['montant_total'])) ?>
-                                    <?php if (! empty($offre['meilleur_prix'])): ?>
-                                        <span class="compare-badge">Meilleur prix</span>
-                                    <?php endif; ?>
+                                    <?= $offre['montant_total'] === null
+                                        ? '—'
+                                        : esc($formatMoney($offre['montant_total'])) ?>
                                 </td>
+                                <td><?= esc($formatDate($offre['date_livraison'])) ?></td>
+                                <td><?= esc($formatDate($offre['date_echeance_paiement'])) ?></td>
+                                <td><?= $offre['score_prix'] !== null ? $scoreBar((float) $offre['score_prix']) : '<span class="form-note">—</span>' ?></td>
+                                <td><?= $offre['score_delai'] !== null ? $scoreBar((float) $offre['score_delai']) : '<span class="form-note">—</span>' ?></td>
+                                <td><?= $offre['score_paiement'] !== null ? $scoreBar((float) $offre['score_paiement']) : '<span class="form-note">—</span>' ?></td>
                                 <td>
-                                    <?= esc($formatDate($offre['date_livraison'])) ?>
-                                    <?php if (! empty($offre['meilleure_livraison'])): ?>
-                                        <span class="compare-badge">La plus tôt</span>
+                                    <?php if ($offre['score_global'] !== null): ?>
+                                        <strong class="compare-total"><?= esc(number_format((float) $offre['score_global'], 2, ',', ' ')) ?>/100</strong>
+                                    <?php else: ?>
+                                        <span class="form-note">—</span>
                                     <?php endif; ?>
                                 </td>
-                                <td>
-                                    <?= esc($formatDate($offre['date_echeance_paiement'])) ?>
-                                    <?php if (! empty($offre['meilleur_paiement'])): ?>
-                                        <span class="compare-badge">La plus tardive</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td><?= $scoreBar((float) $offre['score_prix']) ?></td>
-                                <td><?= $scoreBar((float) $offre['score_delai']) ?></td>
-                                <td><?= $scoreBar((float) $offre['score_paiement']) ?></td>
-                                <td><strong class="compare-total"><?= esc(number_format($offre['score_global'], 2, ',', ' ')) ?>/100</strong></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
                 </table>
-            </div>
+                </div>
 
-            <?php if ($comparison['recommande'] !== null): ?>
                 <div class="card-body compare-actions">
                     <div>
                         <span class="detail-label">Recommandation du système</span>
-                        <strong>
-                            <?= esc($comparison['recommande']['fournisseur']) ?>
-                            — <?= esc($formatMoney($comparison['recommande']['montant_total'])) ?>
-                        </strong>
+                        <?php if ($comparison['recommande'] !== null): ?>
+                            <strong>
+                                <?= esc($comparison['recommande']['fournisseur']) ?>
+                                — <?= esc($formatMoney($comparison['recommande']['montant_total'])) ?>
+                            </strong>
+                            <p class="form-note">Le proforma recommandé est présélectionné. Vous pouvez sélectionner un autre proforma pour rendre votre décision.</p>
+                        <?php else: ?>
+                            <strong>Aucune recommandation automatique</strong>
+                            <p class="form-note">Aucun proforma n’est rendu : sélectionnez le proforma à retenir.</p>
+                        <?php endif; ?>
                     </div>
                     <div class="compare-action-buttons">
-                        <form action="<?= site_url('proformas/comparer/' . $comparison['demande']['id'] . '/approuver') ?>"
-                            method="post"
-                            onsubmit="return confirm('Approuver cette offre et clôturer le proforma ? Les autres offres seront annulées.');">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="id_proforma" value="<?= esc($comparison['recommande']['id']) ?>">
-                            <button type="submit" class="button button-primary">Approuver cette offre</button>
-                        </form>
-                        <form action="<?= site_url('proformas/comparer/' . $comparison['demande']['id'] . '/refuser') ?>"
-                            method="post"
-                            onsubmit="return confirm('Refuser cette offre ? Le proforma sera refusé et la demande annulée.');">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="id_proforma" value="<?= esc($comparison['recommande']['id']) ?>">
-                            <button type="submit" class="button button-danger">Refuser la proposition</button>
-                        </form>
+                            <button type="submit"
+                                formaction="<?= site_url('proformas/comparer/' . $comparison['demande']['id'] . '/approuver') ?>"
+                                class="button button-primary"
+                                onclick="return confirm('Approuver le proforma sélectionné et clôturer le proforma ? Les autres offres seront annulées.');">
+                                Approuver le proforma sélectionné
+                            </button>
+                            <button type="submit"
+                                formaction="<?= site_url('proformas/comparer/' . $comparison['demande']['id'] . '/refuser') ?>"
+                                class="button button-danger"
+                                onclick="return confirm('Refuser le proforma sélectionné ? Le proforma sera refusé et la demande annulée.');">
+                                Refuser le proforma sélectionné
+                            </button>
                     </div>
                 </div>
-            <?php endif; ?>
+            </form>
         <?php endif; ?>
     </section>
-
-    <?php if ($comparison['exclues'] !== []): ?>
-        <section class="content-card proforma-section">
-            <div class="card-header"><h3>Offres écartées</h3></div>
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Fournisseur</th>
-                            <th>Montant total</th>
-                            <th>Livraison proposée</th>
-                            <th>Motif</th>
-                            <th><span class="sr-only">Action</span></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($comparison['exclues'] as $offre): ?>
-                            <tr>
-                                <td><strong><?= esc($offre['fournisseur']) ?></strong></td>
-                                <td><?= esc($formatMoney($offre['montant_total'])) ?></td>
-                                <td><?= esc($formatDate($offre['date_livraison'])) ?></td>
-                                <td><?= esc($offre['motif'] ?? '—') ?></td>
-                                <td><a class="table-link" href="<?= site_url('proformas/' . $offre['id']) ?>">Voir</a></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    <?php endif; ?>
-
-    <?php if ($comparison['non_rendus'] !== []): ?>
-        <section class="content-card proforma-section">
-            <div class="card-header">
-                <h3>Proformas non rendus</h3>
-                <p class="form-note">Ces proformas ne sont pas pris en compte tant que le fournisseur ne les a pas rendus.</p>
-            </div>
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Fournisseur</th>
-                            <th>État</th>
-                            <th>Date de rendu</th>
-                            <th><span class="sr-only">Action</span></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($comparison['non_rendus'] as $offre): ?>
-                            <tr>
-                                <td><strong><?= esc($offre['fournisseur']) ?></strong></td>
-                                <td><span class="status-badge"><?= esc($offre['etat']) ?></span></td>
-                                <td>Non rendu</td>
-                                <td><a class="table-link" href="<?= site_url('proformas/' . $offre['id']) ?>">Voir</a></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    <?php endif; ?>
 
 <?php endif; ?>
 

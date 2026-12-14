@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\ProformaConfigModel;
 use App\Models\ProformaModel;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -104,7 +105,6 @@ class ProformaController extends BaseController
             'demande' => $demande,
             'lignes' => $model->getDemandeLines($demandeId),
             'fournisseurs' => $model->getFournisseurs(),
-            'nombreFournisseurs' => (int) config('Proforma')->nombreFournisseurs,
             'success' => session()->getFlashdata('success'),
             'errors' => session()->getFlashdata('errors') ?? [],
         ]);
@@ -227,6 +227,45 @@ class ProformaController extends BaseController
 
         return redirect()->to(site_url('proformas/' . $id))
             ->with('success', 'Votre proforma a bien été rendu à l’entreprise.');
+    }
+
+    public function configuration(): string|ResponseInterface
+    {
+        if (! $this->isDg()) {
+            return $this->forbidden();
+        }
+
+        $model = new ProformaConfigModel();
+
+        return $this->render('proformas/configuration', [
+            'title' => 'Configuration de la comparaison',
+            'poids' => $model->getWeights(),
+            'success' => session()->getFlashdata('success'),
+            'errors' => session()->getFlashdata('errors') ?? [],
+        ]);
+    }
+
+    public function saveConfiguration(): ResponseInterface
+    {
+        if (! $this->isDg()) {
+            return $this->forbidden();
+        }
+
+        $model = new ProformaConfigModel();
+        $saved = $model->saveWeights(
+            $this->request->getPost('poids_prix'),
+            $this->request->getPost('poids_delai'),
+            $this->request->getPost('poids_paiement'),
+        );
+
+        if (! $saved) {
+            return redirect()->to(site_url('proformas/configuration'))
+                ->with('errors', $model->getErrors())
+                ->withInput();
+        }
+
+        return redirect()->to(site_url('proformas/configuration'))
+            ->with('success', 'Les pondérations ont été enregistrées. Les comparaisons sont recalculées avec ces valeurs.');
     }
 
     public function compare(int $demandeId): string|ResponseInterface

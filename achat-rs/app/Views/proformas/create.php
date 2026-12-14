@@ -46,31 +46,25 @@
     </div>
 </section>
 
+<?php $selection = old('fournisseurs'); ?>
+<?php $selection = is_array($selection) ? array_map('strval', $selection) : []; ?>
+
 <form action="<?= site_url('proformas/generer/' . $demande['id']) ?>" method="post" class="content-card proforma-section"
-    data-proforma-form data-nombre="<?= esc($nombreFournisseurs) ?>">
+    data-proforma-form>
     <?= csrf_field() ?>
 
     <div class="card-header">
         <h3>Fournisseurs à consulter</h3>
         <p class="form-note">
-            Sélectionnez exactement <?= esc($nombreFournisseurs) ?> fournisseur(s).
-            Un proforma identique sera généré pour chacun d’eux.
+            Sélectionnez autant de fournisseurs que vous le souhaitez :
+            <strong><span data-proforma-count>0</span> sélectionné(s)</strong>.
+            Un proforma sera généré pour chacun d’eux.
         </p>
     </div>
     <div class="card-body">
         <?php if ($fournisseurs === []): ?>
             <div class="notice notice-error">Aucun fournisseur n’est enregistré. Ajoutez d’abord des utilisateurs de type « Fournisseur ».</div>
         <?php else: ?>
-            <?php if (count($fournisseurs) < $nombreFournisseurs): ?>
-                <div class="notice notice-error">
-                    Le nombre de fournisseurs disponibles (<?= esc(count($fournisseurs)) ?>) est inférieur au nombre demandé
-                    (<?= esc($nombreFournisseurs) ?>).
-                </div>
-            <?php endif; ?>
-
-            <?php $selection = old('fournisseurs'); ?>
-            <?php $selection = is_array($selection) ? array_map('strval', $selection) : []; ?>
-
             <div class="proforma-suppliers">
                 <?php foreach ($fournisseurs as $fournisseur): ?>
                     <label class="proforma-supplier">
@@ -88,8 +82,8 @@
 
     <div class="form-actions">
         <a class="button button-secondary" href="<?= site_url('proformas') ?>">Annuler</a>
-        <button type="submit" class="button button-primary" <?= ($fournisseurs === [] || count($fournisseurs) < $nombreFournisseurs) ? 'disabled' : '' ?>>
-            Générer <?= esc($nombreFournisseurs) ?> proformas
+        <button type="submit" class="button button-primary" data-proforma-submit <?= $selection === [] ? 'disabled' : '' ?>>
+            Générer les proformas
         </button>
     </div>
 </form>
@@ -101,16 +95,20 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
 
-    const maximum = Number(form.dataset.nombre || 0);
     const checkboxes = Array.from(form.querySelectorAll('input[name="fournisseurs[]"]'));
+    const counter = form.querySelector('[data-proforma-count]');
+    const submit = form.querySelector('[data-proforma-submit]');
+
+    function update() {
+        const count = checkboxes.filter(function (checkbox) { return checkbox.checked; }).length;
+        counter.textContent = count;
+        submit.disabled = count === 0;
+    }
 
     checkboxes.forEach(function (checkbox) {
-        checkbox.addEventListener('change', function () {
-            if (checkboxes.filter(function (item) { return item.checked; }).length > maximum) {
-                checkbox.checked = false;
-            }
-        });
+        checkbox.addEventListener('change', update);
     });
+    update();
 });
 </script>
 
