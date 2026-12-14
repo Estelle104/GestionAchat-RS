@@ -105,7 +105,6 @@ class ProformaController extends BaseController
             'demande' => $demande,
             'lignes' => $model->getDemandeLines($demandeId),
             'fournisseurs' => $model->getFournisseurs(),
-            'nombreFournisseurs' => (int) config('Proforma')->nombreFournisseurs,
             'success' => session()->getFlashdata('success'),
             'errors' => session()->getFlashdata('errors') ?? [],
         ]);

@@ -747,12 +747,6 @@ class ProformaModel extends Model
     public function generateProformas(int $demandeId, array $fournisseurIds): array|false
     {
         $this->errors = [];
-        $nombre = (int) config('Proforma')->nombreFournisseurs;
-
-        if ($nombre < 1) {
-            $this->errors['fournisseurs'] = 'Le nombre de fournisseurs à consulter est mal configuré.';
-            return false;
-        }
 
         $ids = [];
         foreach ($fournisseurIds as $rawId) {
@@ -764,11 +758,8 @@ class ProformaModel extends Model
         }
         $ids = array_values(array_unique($ids));
 
-        if (count($ids) !== $nombre) {
-            $this->errors['fournisseurs'] = sprintf(
-                'Vous devez sélectionner exactement %d fournisseur(s) distinct(s).',
-                $nombre,
-            );
+        if ($ids === []) {
+            $this->errors['fournisseurs'] = 'Sélectionnez au moins un fournisseur.';
             return false;
         }
 
@@ -780,7 +771,7 @@ class ProformaModel extends Model
             ->get()
             ->getResultArray();
 
-        if (count($fournisseurs) !== $nombre) {
+        if (count($fournisseurs) !== count($ids)) {
             $this->errors['fournisseurs'] = 'Un ou plusieurs utilisateurs sélectionnés ne sont pas des fournisseurs.';
             return false;
         }
