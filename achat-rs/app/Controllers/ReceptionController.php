@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\AnomalieModel;
+use App\Models\FactureModel;
 use App\Models\LivraisonModel;
 use App\Models\LivraisonFilleModel;
 use App\Models\ReceptionModel;
@@ -108,8 +109,20 @@ class ReceptionController extends BaseController
                 ->with('errors', $model->getErrors());
         }
 
-        return redirect()->to(site_url('receptions'))
-            ->with('success', 'La réception n°' . $receptionId . ' a été enregistrée et clôturée. Les stocks et mouvements entrants ont été mis à jour.');
+        $factureModel = new FactureModel();
+        $factureId = $factureModel->createFromReception(
+            ['id' => $receptionId],
+            $factureModel->getBillableDetails((int) $receptionId),
+        );
+
+        if ($factureId === false) {
+            return redirect()->to(site_url('receptions/fiche/' . (int) $deliveryId))
+                ->with('success', 'La réception n°' . $receptionId . ' a été enregistrée et clôturée. Les stocks et mouvements entrants ont été mis à jour.')
+                ->with('errors', array_values($factureModel->getErrors()) ?: ['La facture n’a pas pu être générée.']);
+        }
+
+        return redirect()->to(site_url('factures/' . $factureId))
+            ->with('success', 'La réception n°' . $receptionId . ' a été enregistrée et clôturée. La facture n°' . $factureId . ' a été générée.');
     }
 
     public function fiche(int $livraisonId): string|ResponseInterface

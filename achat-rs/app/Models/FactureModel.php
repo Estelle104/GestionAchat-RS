@@ -63,9 +63,8 @@ class FactureModel extends Model
         }
 
         $createdStateId = $this->getStateId('Créé');
-        $availableStateId = $this->getStateId('Disponible');
-        if ($createdStateId === null || $availableStateId === null) {
-            $this->errors = ['etat' => 'Les états « Créé » et « Disponible » doivent exister dans etat_global.'];
+        if ($createdStateId === null) {
+            $this->errors = ['etat' => 'L’état « Créé » doit exister dans etat_global.'];
             return false;
         }
 
@@ -105,30 +104,27 @@ class FactureModel extends Model
                 return $this->rollbackWithError('Tous les détails fournis ne font pas partie de cette réception.');
             }
 
-            $billableDetails = $this->db->table('receptions_filles_details rfd')
-                ->select(
-                    'rfd.id, rfd.quantite AS qte, '
-                    . 'ROUND(rfd.quantite * bcf.prix_unitaire, 2) AS montant_fille, '
-                    . 'SUM(ROUND(rfd.quantite * bcf.prix_unitaire, 2)) OVER () AS somme_total',
-                    false,
-                )
-                ->join('receptions_filles rf', 'rf.id = rfd.id_reception_fille')
-                ->join('livraisons_filles lf', 'lf.id = rf.id_livraison_fille')
-                ->join('bons_commandes_filles bcf', 'bcf.id = lf.id_bon_commande_fille')
-                ->where('rf.id_reception', (int) $receptionId)
-                ->whereIn('rfd.id', $detailIds)
-                ->where('rfd.id_etat', $availableStateId)
-                ->get()
-                ->getResultArray();
+            $billableDetails = $this->getBillableDetails((int) $receptionId, $detailIds);
+
+            if (count($billableDetails) !== count($detailIds)) {
+                return $this->rollbackWithError('Certains détails ne peuvent pas être facturés car ils présentent une anomalie.');
+            }
 
             if ($billableDetails === []) {
-                return $this->rollbackWithError('Aucun détail « Disponible » ne peut être facturé.');
+                return $this->rollbackWithError('La réception ne contient aucun détail facturable sans anomalie.');
             }
+
+            $productsTotal = 0.0;
+            foreach ($billableDetails as $detail) {
+                $productsTotal += (float) $detail['montant_fille'];
+            }
+            $deliveryCost = (float) ($billableDetails[0]['prix_livraison'] ?? 0);
+            $invoiceTotal = round($productsTotal + $deliveryCost, 2);
 
             $invoice = $this->db->table('factures');
             if (! $invoice->insert([
                 'id_reception' => (int) $receptionId,
-                'somme_total' => $billableDetails[0]['somme_total'],
+                'somme_total' => $invoiceTotal,
                 'id_etat' => $createdStateId,
             ])) {
                 return $this->rollbackWithError('La facture n’a pas pu être créée.');
@@ -166,6 +162,104 @@ class FactureModel extends Model
             $this->db->transRollback();
             throw $exception;
         }
+    }
+
+    /**
+     * Retourne les détails de réception facturables (sans anomalie).
+     *
+     * @param list<int>|null $detailIds Restreint la sélection à ces détails.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getBillableDetails(int $receptionId, ?array $detailIds = null): array
+    {
+        $builder = $this->db->table('vue_facturation_lignes')
+            ->select('id_reception_detail AS id, quantite AS qte, prix_unitaire, montant_ligne AS montant_fille, prix_livraison')
+            ->where('id_reception', $receptionId)
+            ->where('id_anomalie', null)
+            ->orderBy('id_reception_detail', 'ASC');
+
+        if ($detailIds !== null) {
+            if ($detailIds === []) {
+                return [];
+            }
+            $builder->whereIn('id_reception_detail', $detailIds);
+        }
+
+        return $builder->get()->getResultArray();
+    }
+
+    /**
+     * Liste des factures avec leur réception, livraison et fournisseur.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getAll(): array
+    {
+        return $this->db->table('factures f')
+            ->select(
+                'f.id, f.date, f.somme_total, eg.libelle AS etat, '
+                . 'r.id AS id_reception, r.date_reception, l.libelle AS livraison, '
+                . 'bc.libelle AS bon_commande, p.libelle AS proforma, u.nom AS fournisseur',
+            )
+            ->join('receptions r', 'r.id = f.id_reception')
+            ->join('livraisons l', 'l.id = r.id_livraison')
+            ->join('bons_commandes bc', 'bc.id = l.id_bon_commande')
+            ->join('proformas p', 'p.id = bc.id_proforma')
+            ->join('utilisateurs u', 'u.id = p.id_fournisseur')
+            ->join('etat_global eg', 'eg.id = f.id_etat')
+            ->orderBy('f.date', 'DESC')
+            ->orderBy('f.id', 'DESC')
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Détail complet d'une facture.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findWithLines(int $invoiceId): ?array
+    {
+        $invoice = $this->db->table('factures f')
+            ->select(
+                'f.id, f.date, f.somme_total, f.id_etat, eg.libelle AS etat, '
+                . 'r.id AS id_reception, r.date_reception, l.id AS id_livraison, l.libelle AS livraison, '
+                . 'bc.libelle AS bon_commande, p.libelle AS proforma, d.libelle AS demande, u.nom AS fournisseur',
+            )
+            ->join('receptions r', 'r.id = f.id_reception')
+            ->join('livraisons l', 'l.id = r.id_livraison')
+            ->join('bons_commandes bc', 'bc.id = l.id_bon_commande')
+            ->join('proformas p', 'p.id = bc.id_proforma')
+            ->join('demandes d', 'd.id = p.id_demande')
+            ->join('utilisateurs u', 'u.id = p.id_fournisseur')
+            ->join('etat_global eg', 'eg.id = f.id_etat')
+            ->where('f.id', $invoiceId)
+            ->get()
+            ->getRowArray();
+
+        if ($invoice === null) {
+            return null;
+        }
+
+        $lines = $this->db->table('factures_filles ff')
+            ->select('ff.id, ff.qte, ff.montant_fille, v.produit, v.prix_unitaire')
+            ->join('vue_facturation_lignes v', 'v.id_reception_detail = ff.id_reception_fille_details')
+            ->where('ff.id_facture', $invoiceId)
+            ->orderBy('ff.id', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        $productsTotal = 0.0;
+        foreach ($lines as $line) {
+            $productsTotal += (float) $line['montant_fille'];
+        }
+
+        $invoice['lignes'] = $lines;
+        $invoice['total_produits'] = round($productsTotal, 2);
+        $invoice['frais_livraison'] = round((float) $invoice['somme_total'] - $productsTotal, 2);
+
+        return $invoice;
     }
 
     /**

@@ -22,16 +22,6 @@ $routes->group('demandes', ['filter' => 'auth'], static function ($routes): void
     $routes->post('(:num)/approuver', 'DemandeAchatController::approve/$1', ['filter' => 'role:stock,finance,dg']);
     $routes->post('(:num)/refuser', 'DemandeAchatController::refuse/$1', ['filter' => 'role:stock,finance,dg']);
 });
-$routes->group('demandes', ['filter' => ['auth', 'roles:Manager']], static function ($routes): void {
-    $routes->get('/', 'DemandeAchatController::index');
-    $routes->get('nouvelle', 'DemandeAchatController::create');
-    $routes->post('previsualiser', 'DemandeAchatController::preview');
-    $routes->post('reviser', 'DemandeAchatController::revise');
-    $routes->post('confirmer', 'DemandeAchatController::confirm');
-    $routes->get('(:num)', 'DemandeAchatController::show/$1');
-    $routes->get('(:num)/modifier', 'DemandeAchatController::edit/$1');
-    $routes->post('(:num)/annuler', 'DemandeAchatController::cancel/$1');
-});
 
 $routes->group('proformas', ['filter' => ['auth']], static function ($routes): void {
     $routes->get('/', 'ProformaController::index');
@@ -62,6 +52,11 @@ $routes->group('receptions', ['filter' => ['auth', 'roles:Stock']], static funct
     $routes->post('enregistrer', 'ReceptionController::store');
     $routes->get('fiche/(:num)', 'ReceptionController::fiche/$1');
     $routes->post('retours/(:num)/valider', 'ReceptionController::validateReturn/$1');
+});
+
+$routes->group('factures', ['filter' => ['auth', 'roles:Manager,Stock,Finance,DG']], static function ($routes): void {
+    $routes->get('/', 'FactureController::index');
+    $routes->get('(:num)', 'FactureController::show/$1');
 });
 
 $routes->group('livraisons', ['filter' => ['auth']], static function ($routes): void {
