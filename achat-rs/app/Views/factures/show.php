@@ -8,11 +8,17 @@
         <p>Émise le <?= esc(date('d/m/Y', strtotime($facture['date']))) ?> pour la réception R-<?= esc($facture['id_reception']) ?>.</p>
     </div>
     <a class="button button-secondary" href="<?= site_url('factures') ?>">Retour</a>
+    <?php if (strtolower((string) ($roleUtilisateur ?? '')) === 'finance' && $facture['etat'] === 'Créé'): ?>
+        <a class="button button-primary" href="<?= site_url('factures/' . $facture['id'] . '/payer') ?>">Payer</a>
+    <?php endif; ?>
 </div>
 
 <?php if (! empty($success)): ?>
     <div class="notice notice-success" role="status"><?= esc($success) ?></div>
 <?php endif; ?>
+<?php foreach (($errors ?? []) as $error): ?>
+    <div class="notice notice-error" role="alert"><?= esc($error) ?></div>
+<?php endforeach; ?>
 
 <section class="content-card">
     <div class="card-header">

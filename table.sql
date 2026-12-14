@@ -419,3 +419,6 @@ INSERT INTO utilisateurs (nom, email, mdp, id_type_utilisateur, id_role) VALUES
 
 ('Construction Pro', 'contact@constructionpro.mg',
 '$2y$12$T9B01V/05gpCWQwvuGotSOmPOIZa7JcZSiDiAXa9qyiYhHsBBIq6.', 2, 4);
+
+
+update utilisateurs set mdp = '$2y$12$T9B01V/05gpCWQwvuGotSOmPOIZo7JcZSiDiAXa9qyiYhHsBBIq6.'

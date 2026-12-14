@@ -58,6 +58,8 @@ $routes->group('receptions', ['filter' => ['auth', 'roles:Stock']], static funct
 
 $routes->group('factures', ['filter' => ['auth', 'roles:Manager,Stock,Finance,DG']], static function ($routes): void {
     $routes->get('/', 'FactureController::index');
+    $routes->get('(:num)/payer', 'FactureController::paymentForm/$1', ['filter' => 'roles:Finance']);
+    $routes->post('(:num)/payer', 'FactureController::pay/$1', ['filter' => 'roles:Finance']);
     $routes->get('(:num)', 'FactureController::show/$1');
 });
 
