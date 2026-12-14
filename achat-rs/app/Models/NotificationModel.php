@@ -52,6 +52,13 @@ class NotificationModel extends Model
                 ->countAllResults();
         }
 
+        if ($role === 'finance') {
+            $notifications['factures'] = (int) $db->table('factures f')
+                ->join('etat_global e', 'e.id = f.id_etat')
+                ->where('e.libelle', 'Créé')
+                ->countAllResults();
+        }
+
         if ($role === 'stock') {
             $notifications['receptions'] = (int) $db->table('livraisons l')
                 ->join('etat_global e', 'e.id = l.id_etat')
