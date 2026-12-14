@@ -19,6 +19,10 @@ $routes->group('produits', ['filter' => ['auth', 'role:manager,stock']], static 
     $routes->post('(:num)/supprimer', 'ProduitController::delete/$1');
 });
 
+$routes->group('fournisseurs', ['filter' => ['auth', 'role:manager,dg']], static function ($routes): void {
+    $routes->get('/', 'FournisseurController::index');
+});
+
 $routes->group('demandes', ['filter' => 'auth'], static function ($routes): void {
     $routes->get('/', 'DemandeAchatController::index', ['filter' => 'role:manager,stock,finance,dg']);
     $routes->get('nouvelle', 'DemandeAchatController::create', ['filter' => 'role:manager']);
