@@ -263,6 +263,160 @@ class FactureModel extends Model
     }
 
     /**
+     * @return list<array{id: int|string, libelle: string, montant: int|float|string}>
+     */
+    public function getCashRegisters(): array
+    {
+        return $this->db->table('caisses')
+            ->select('id, libelle, montant')
+            ->orderBy('libelle', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * @return list<array{id: int|string, libelle: string}>
+     */
+    public function getPaymentTypes(): array
+    {
+        return $this->db->table('types_paiements')
+            ->select('id, libelle')
+            ->orderBy('libelle', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Enregistre le paiement, la sortie de caisse et la clôture en une transaction.
+     */
+    public function payInvoice(int $invoiceId, mixed $rawCashId, mixed $rawPaymentTypeId): bool
+    {
+        $this->errors = [];
+        $cashId = $this->parsePositiveId($rawCashId);
+        $paymentTypeId = $this->parsePositiveId($rawPaymentTypeId);
+
+        if ($cashId === null || $paymentTypeId === null) {
+            $this->errors = ['paiement' => 'Sélectionnez une caisse et un type de paiement valides.'];
+            return false;
+        }
+
+        if (! $this->db->transBegin()) {
+            $this->errors = ['paiement' => 'La transaction de paiement n’a pas pu démarrer.'];
+            return false;
+        }
+
+        try {
+            $invoice = $this->db->query(
+                'SELECT f.id, f.somme_total, eg.libelle AS etat '
+                . 'FROM factures f JOIN etat_global eg ON eg.id = f.id_etat '
+                . 'WHERE f.id = ? FOR UPDATE OF f',
+                [$invoiceId],
+            )->getRowArray();
+
+            if ($invoice === null) {
+                return $this->rollbackWithError('La facture est introuvable.');
+            }
+
+            if ($invoice['etat'] !== 'Créé') {
+                return $this->rollbackWithError('Cette facture ne peut plus être payée.');
+            }
+
+            $amount = (string) $invoice['somme_total'];
+            if ((float) $amount <= 0) {
+                return $this->rollbackWithError('Le montant de cette facture ne permet pas un paiement.');
+            }
+
+            $cash = $this->db->query(
+                'SELECT id FROM caisses WHERE id = ? FOR UPDATE',
+                [$cashId],
+            )->getRowArray();
+            if ($cash === null) {
+                return $this->rollbackWithError('La caisse sélectionnée est introuvable.');
+            }
+
+            $paymentType = $this->db->table('types_paiements')
+                ->select('id')
+                ->where('id', $paymentTypeId)
+                ->get()
+                ->getRowArray();
+            if ($paymentType === null) {
+                return $this->rollbackWithError('Le type de paiement sélectionné est introuvable.');
+            }
+
+            $cashUpdated = $this->db->query(
+                'UPDATE caisses SET montant = montant - ? WHERE id = ? AND montant >= ?',
+                [$amount, $cashId, $amount],
+            );
+            if (! $cashUpdated) {
+                return $this->rollbackWithError('La caisse n’a pas pu être mise à jour.');
+            }
+            if ($this->db->affectedRows() !== 1) {
+                return $this->rollbackWithError('Le montant est insuffisant dans la caisse sélectionnée.');
+            }
+
+            $movementType = $this->db->table('types_mouvements')
+                ->select('id')
+                ->where('LOWER(libelle) = ' . $this->db->escape('sortie'), null, false)
+                ->get()
+                ->getRowArray();
+            if ($movementType === null) {
+                return $this->rollbackWithError('Le type de mouvement « Sortie » doit être configuré.');
+            }
+
+            if (! $this->db->table('payements')->insert([
+                'id_caisse' => $cashId,
+                'id_facture' => $invoiceId,
+                'montant' => $amount,
+                'id_type_paiement' => $paymentTypeId,
+            ])) {
+                return $this->rollbackWithError('Le paiement n’a pas pu être enregistré.');
+            }
+
+            if (! $this->db->table('mouvements_caisses')->insert([
+                'id_caisse' => $cashId,
+                'id_type_mouvement' => (int) $movementType['id'],
+                'montant' => $amount,
+                'commentaire' => 'Paiement de la facture n°' . $invoiceId,
+            ])) {
+                return $this->rollbackWithError('Le mouvement de caisse n’a pas pu être enregistré.');
+            }
+
+            $closedState = $this->db->table('etat_global')
+                ->select('id')
+                ->where('libelle', 'Clôturé')
+                ->get()
+                ->getRowArray();
+            if ($closedState === null) {
+                return $this->rollbackWithError('L’état « Clôturé » doit être configuré.');
+            }
+
+            if (! $this->db->table('factures')
+                ->where('id', $invoiceId)
+                ->update(['id_etat' => (int) $closedState['id']])) {
+                return $this->rollbackWithError('La facture n’a pas pu être clôturée.');
+            }
+
+            if (! $this->db->transStatus()) {
+                return $this->rollbackWithError('Le paiement n’a pas pu être enregistré intégralement.');
+            }
+
+            if (! $this->db->transCommit()) {
+                return $this->rollbackWithError('La transaction de paiement a échoué.');
+            }
+
+            return true;
+        } catch (\Throwable $exception) {
+            $this->db->transRollback();
+            log_message('error', 'Échec du paiement de la facture {invoiceId}: {message}', [
+                'invoiceId' => $invoiceId,
+                'message' => $exception->getMessage(),
+            ]);
+            $this->errors = ['paiement' => 'Une erreur est survenue pendant le paiement de la facture.'];
+            return false;
+        }
+    }
+
+    /**
      * @return array<string, string>
      */
     public function getErrors(): array
@@ -279,6 +433,13 @@ class FactureModel extends Model
             ->getRowArray();
 
         return $state === null ? null : (int) $state['id'];
+    }
+
+    private function parsePositiveId(mixed $value): ?int
+    {
+        $id = is_scalar($value) ? filter_var($value, FILTER_VALIDATE_INT) : false;
+
+        return $id !== false && $id > 0 ? (int) $id : null;
     }
 
     private function rollbackWithError(string $message): false

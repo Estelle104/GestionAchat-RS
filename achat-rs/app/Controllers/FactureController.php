@@ -40,7 +40,57 @@ class FactureController extends BaseController
             'roleUtilisateur' => session()->get('user_role'),
             'facture' => $facture,
             'success' => session()->getFlashdata('success'),
+            'errors' => session()->getFlashdata('errors') ?? [],
         ]);
+    }
+
+    public function paymentForm(int $id): string|ResponseInterface
+    {
+        if (! $this->isCurrentUserFinanceResponsible()) {
+            return $this->forbidden();
+        }
+
+        $model = new FactureModel();
+        $facture = $model->findWithLines($id);
+        if ($facture === null) {
+            return $this->response->setStatusCode(404)->setBody('Facture introuvable.');
+        }
+
+        if ($facture['etat'] !== 'Créé') {
+            return redirect()->to(site_url('factures/' . $id))
+                ->with('errors', ['Cette facture ne peut plus être payée.']);
+        }
+
+        return view('factures/pay', [
+            'title' => 'Paiement de la facture n°' . $facture['id'],
+            'nomUtilisateur' => session()->get('user_name'),
+            'roleUtilisateur' => session()->get('user_role'),
+            'facture' => $facture,
+            'caisses' => $model->getCashRegisters(),
+            'typesPaiements' => $model->getPaymentTypes(),
+            'errors' => session()->getFlashdata('errors') ?? [],
+        ]);
+    }
+
+    public function pay(int $id): ResponseInterface
+    {
+        if (! $this->isCurrentUserFinanceResponsible()) {
+            return $this->forbidden();
+        }
+
+        $model = new FactureModel();
+        if (! $model->payInvoice(
+            $id,
+            $this->request->getPost('id_caisse'),
+            $this->request->getPost('id_type_paiement'),
+        )) {
+            return redirect()->to(site_url('factures/' . $id . '/payer'))
+                ->withInput()
+                ->with('errors', array_values($model->getErrors()));
+        }
+
+        return redirect()->to(site_url('factures/' . $id))
+            ->with('success', 'La facture a été payée et clôturée.');
     }
 
     private function canViewInvoices(): bool
