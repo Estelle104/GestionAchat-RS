@@ -2,6 +2,10 @@
 (function () {
     'use strict';
 
+    function initTables() {
+        document.querySelectorAll('table.data-table').forEach(initTable);
+    }
+
     function initTable(table) {
         var body = table.tBodies[0];
         if (!body || !body.rows.length || table.dataset.tableTools === '1') return;
@@ -27,7 +31,11 @@
         wrapper.parentNode.insertBefore(pager, wrapper.nextSibling);
 
         headers.forEach(function (header, index) {
-            if (index === headers.length - 1 && !header.textContent.trim()) return;
+            var label = header.textContent.trim().toLocaleLowerCase();
+            if (!label || /^(action|actions)$/.test(label) || header.querySelector('.sr-only')) {
+                header.classList.add('no-sort');
+                return;
+            }
             header.classList.add('sortable');
             header.setAttribute('title', 'Trier');
             header.addEventListener('click', function () {
@@ -41,8 +49,19 @@
             var needle = query.toLocaleLowerCase();
             return rows.filter(function (row) { return !needle || row.textContent.toLocaleLowerCase().indexOf(needle) !== -1; });
         }
+        function sortableValue(value) {
+            var text = value.replace(/\u00a0/g, ' ').trim();
+            var frenchDate = text.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+            var isoDate = text.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+            if (frenchDate) return {type: 'number', value: Date.UTC(+frenchDate[3], +frenchDate[2] - 1, +frenchDate[1])};
+            if (isoDate) return {type: 'number', value: Date.UTC(+isoDate[1], +isoDate[2] - 1, +isoDate[3])};
+            var number = text.replace(/[^0-9,.-]/g, '').replace(/\s/g, '').replace(',', '.');
+            if (number && /^-?\d+(\.\d+)?$/.test(number)) return {type: 'number', value: Number(number)};
+            return {type: 'text', value: text.toLocaleLowerCase()};
+        }
         function render() {
             headers.forEach(function (header, index) {
+                if (!header.classList.contains('sortable')) return;
                 header.classList.toggle('sort-active', sortColumn === index);
                 header.dataset.sortDirection = sortColumn === index ? (ascending ? 'asc' : 'desc') : '';
             });
@@ -50,7 +69,12 @@
             if (sortColumn >= 0) result.sort(function (a, b) {
                 var av = a.cells[sortColumn] ? a.cells[sortColumn].textContent.trim() : '';
                 var bv = b.cells[sortColumn] ? b.cells[sortColumn].textContent.trim() : '';
-                return ascending ? av.localeCompare(bv, 'fr', {numeric: true}) : bv.localeCompare(av, 'fr', {numeric: true});
+                var left = sortableValue(av);
+                var right = sortableValue(bv);
+                var comparison = left.type === 'number' && right.type === 'number'
+                    ? left.value - right.value
+                    : String(left.value).localeCompare(String(right.value), 'fr', {numeric: true, sensitivity: 'base'});
+                return ascending ? comparison : -comparison;
             });
             var pages = Math.max(1, Math.ceil(result.length / perPage));
             page = Math.min(page, pages);
@@ -75,5 +99,8 @@
         size.addEventListener('change', function () { perPage = Number(size.value); page = 1; render(); });
         render();
     }
-    document.querySelectorAll('table.data-table').forEach(initTable);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initTables);
+    else initTables();
+    // Secours pour les pages dont le contenu est injecté après le chargement initial.
+    window.addEventListener('load', initTables);
 })();
