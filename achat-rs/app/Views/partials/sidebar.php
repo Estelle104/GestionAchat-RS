@@ -1,9 +1,12 @@
 <?php
+use App\Models\NotificationModel;
+
 $currentPage = service('uri')->getSegment(1);
 $role = strtolower(trim((string) session()->get('user_role')));
 $typeUtilisateur = strtolower(trim((string) session()->get('user_type')));
 $peutVoirDemandes = $typeUtilisateur === 'entreprise'
     && in_array($role, ['manager', 'stock', 'finance', 'dg'], true);
+$notifications = (new NotificationModel())->forCurrentUser();
 
 $menus = [
     [
@@ -105,6 +108,9 @@ $menus = [
                     </span>
 
                     <span><?= esc($menu['titre']) ?></span>
+                    <?php if (($notifications[$menu['url']] ?? 0) > 0): ?>
+                        <span class="menu-badge" aria-label="<?= esc($notifications[$menu['url']]) ?> notification(s)"><?= esc($notifications[$menu['url']]) ?></span>
+                    <?php endif; ?>
 
                 </a>
 
