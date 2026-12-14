@@ -32,7 +32,7 @@ $menus = [
         'titre' => 'Fournisseurs',
         'url' => 'fournisseurs',
         'icon' => '♧',
-        'visible' => false,
+        'visible' => $estEntreprise && in_array($role, ['manager', 'dg'], true),
     ],
     [
         'titre' => 'Proformas',
