@@ -26,7 +26,7 @@ $menus = [
         'titre' => 'Produits',
         'url' => 'produits',
         'icon' => '◈',
-        'visible' => false,
+        'visible' => $estEntreprise && in_array($role, ['manager', 'stock'], true),
     ],
     [
         'titre' => 'Fournisseurs',

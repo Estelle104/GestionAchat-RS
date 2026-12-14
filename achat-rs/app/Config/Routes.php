@@ -10,6 +10,15 @@ $routes->post('logout', 'AuthController::logout');
 $routes->get('dashboard', 'DashboardController::index' , ['filter' => ['auth']]);
 $routes->get('stocks', 'Home::stock', ['filter' => ['auth']]);
 
+$routes->group('produits', ['filter' => ['auth', 'role:manager,stock']], static function ($routes): void {
+    $routes->get('/', 'ProduitController::index');
+    $routes->get('nouveau', 'ProduitController::create');
+    $routes->post('/', 'ProduitController::store');
+    $routes->get('(:num)/modifier', 'ProduitController::edit/$1');
+    $routes->post('(:num)/modifier', 'ProduitController::update/$1');
+    $routes->post('(:num)/supprimer', 'ProduitController::delete/$1');
+});
+
 $routes->group('demandes', ['filter' => 'auth'], static function ($routes): void {
     $routes->get('/', 'DemandeAchatController::index', ['filter' => 'role:manager,stock,finance,dg']);
     $routes->get('nouvelle', 'DemandeAchatController::create', ['filter' => 'role:manager']);

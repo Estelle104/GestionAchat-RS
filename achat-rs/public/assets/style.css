@@ -624,6 +624,31 @@ button {
     display: inline-flex;
 }
 
+.product-delete-button {
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid #f1c8c8;
+    border-radius: 6px;
+    background: #fff5f5;
+    color: #a52c2c;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.product-delete-button:hover {
+    border-color: #d98b8b;
+    background: #ffe8e8;
+    color: #8d2020;
+}
+
+.product-delete-button:focus-visible {
+    outline: 2px solid #c95656;
+    outline-offset: 2px;
+}
+
 .button-icon {
     width: 32px;
     height: 32px;
@@ -1044,13 +1069,18 @@ button {
     flex: 1 1 260px;
 }
 
+.filter-category {
+    flex: 0 1 220px;
+}
+
 .filter-field label {
     color: var(--text-secondary);
     font-size: 11px;
     font-weight: 600;
 }
 
-.filter-field input {
+.filter-field input,
+.filter-field select {
     min-height: 40px;
     padding: 9px 11px;
     border: 1px solid var(--border);
@@ -1060,9 +1090,26 @@ button {
     font: inherit;
 }
 
-.filter-field input:focus {
-    outline: 2px solid var(--primary-light);
+.filter-field select {
+    min-width: 190px;
+    cursor: pointer;
+}
+
+.filter-field input,
+.filter-field select {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.filter-field input:hover,
+.filter-field select:hover {
+    border-color: #9eb4a3;
+}
+
+.filter-field input:focus,
+.filter-field select:focus {
+    outline: none;
     border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
 }
 
 .filter-actions {
