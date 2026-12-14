@@ -34,6 +34,7 @@
     </div>
 
     <script src="<?= base_url('js/app.js') ?>"></script>
+    <script src="<?= base_url('js/table-tools.js') ?>"></script>
 
 </body>
 </html>
