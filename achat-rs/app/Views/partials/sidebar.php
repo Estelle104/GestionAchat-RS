@@ -4,66 +4,77 @@ use App\Models\NotificationModel;
 $currentPage = service('uri')->getSegment(1);
 $role = strtolower(trim((string) session()->get('user_role')));
 $typeUtilisateur = strtolower(trim((string) session()->get('user_type')));
-$peutVoirDemandes = $typeUtilisateur === 'entreprise'
-    && in_array($role, ['manager', 'stock', 'finance', 'dg'], true);
+$estEntreprise = $typeUtilisateur === 'entreprise';
+$estFournisseur = $typeUtilisateur === 'fournisseur';
+$rolesEntreprise = ['manager', 'stock', 'finance', 'dg'];
 $notifications = (new NotificationModel())->forCurrentUser();
 
 $menus = [
     [
         'titre' => 'Tableau de bord',
         'url' => 'dashboard',
-        'icon' => '▦'
+        'icon' => '▦',
+        'visible' => true,
     ],
     [
         'titre' => 'Demandes d\'achat',
         'url' => 'demandes',
         'icon' => '▤',
-        'visible' => $peutVoirDemandes,
+        'visible' => $estEntreprise && in_array($role, $rolesEntreprise, true),
     ],
     [
         'titre' => 'Produits',
         'url' => 'produits',
-        'icon' => '◈'
+        'icon' => '◈',
+        'visible' => false,
     ],
     [
         'titre' => 'Fournisseurs',
         'url' => 'fournisseurs',
-        'icon' => '♧'
+        'icon' => '♧',
+        'visible' => false,
     ],
     [
         'titre' => 'Proformas',
         'url' => 'proformas',
-        'icon' => '▧'
+        'icon' => '▧',
+        'visible' => $estEntreprise || $estFournisseur,
     ],
     [
         'titre' => 'Commandes',
         'url' => 'commandes',
-        'icon' => '▣'
+        'icon' => '▣',
+        'visible' => $estEntreprise && in_array($role, ['commerce', 'finance'], true),
     ],
     [
         'titre' => 'Livraisons',
         'url' => 'livraisons',
-        'icon' => '⇢'
+        'icon' => '⇢',
+        'visible' => $estFournisseur,
     ],
     [
         'titre' => 'Réceptions',
         'url' => 'receptions',
-        'icon' => '✓'
+        'icon' => '✓',
+        'visible' => $estEntreprise && $role === 'stock',
     ],
     [
         'titre' => 'Factures',
         'url' => 'factures',
-        'icon' => '▨'
+        'icon' => '▨',
+        'visible' => $estEntreprise && in_array($role, $rolesEntreprise, true),
     ],
     [
         'titre' => 'Stocks',
         'url' => 'stocks',
-        'icon' => '▥'
+        'icon' => '▥',
+        'visible' => true,
     ],
     [
         'titre' => 'Budgets',
         'url' => 'budgets',
-        'icon' => '◉'
+        'icon' => '◉',
+        'visible' => false,
     ]
 ];
 ?>
